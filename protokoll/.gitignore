@@ -1,0 +1,7 @@
+*.fdb_latexmk
+*.out
+*.log
+*.fls
+*.aux
+*.toc
+*.synctex.gz

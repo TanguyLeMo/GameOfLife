@@ -1,0 +1,140 @@
+% ----------------------------------------------------------------------
+%   Seitenlayout – gemäß HTWG-Vorgaben: Satzspiegel 15,5 x 24,7 cm
+% ----------------------------------------------------------------------
+\usepackage[a4paper,
+    left=3cm,         % linker Rand 3 cm
+    right=2.5cm,      % rechter Rand 2,5 cm
+    top=2.5cm,        % oberer Rand 2,5 cm
+    bottom=2.5cm,     % unterer Rand 2,5 cm
+    headheight=15pt,  % Höhe der Kopfzeile
+    includeheadfoot   % Kopf- und Fußzeilen im Satzspiegel berücksichtigen
+]{geometry}
+
+% ----------------------------------------------------------------------
+%   Schriftarten – Times New Roman für Text, Arial für Überschriften
+% ----------------------------------------------------------------------
+\usepackage{mathptmx}      % Times New Roman für Fließtext
+\usepackage[scaled=0.92]{helvet} % Arial-ähnlich für Überschriften
+% Load a monospace font package but keep the document's \ttfamily unchanged.
+% We save the current \ttfamily, load the package (which registers the font),
+% then restore the original \ttfamily. The listings style will explicitly
+% select the courier family for code only.
+\let\oldtt\ttfamily
+\usepackage{courier}
+\newcommand{\listingfont}{\fontfamily{pcr}\selectfont}
+\let\ttfamily\oldtt
+\usepackage[T1]{fontenc}   % europäische Zeichenkodierung
+\usepackage[utf8]{inputenc} % Umlaute direkt verwendbar
+\usepackage[ngerman]{babel} % Deutsche Silbentrennung und Begriffe
+\usepackage[table]{xcolor}
+\usepackage{adjustbox}
+\usepackage{multirow}
+
+
+\usepackage{tikz-timing}[2014/10/29]
+\usetikztiminglibrary[rising arrows]{clockarrows}
+
+\usepackage{xparse} % NewDocumentCommand, IfValueTF, IFBooleanTF
+
+\NewDocumentCommand{\busref}{som}{\texttt{%
+#3%
+\IfValueTF{#2}{[#2]}{}%
+\IfBooleanTF{#1}{\#}{}%
+}}
+
+% =============================================================
+%  Codeblock mit automatischem Escaping (HTWG-konform)
+% =============================================================
+\usepackage{fancyvrb} % bessere verbatim-Umgebung
+\usepackage{listings}
+\lstdefinestyle{htwgcode}{
+    basicstyle=\listingfont\fontsize{9pt}{10pt}\selectfont,
+    xleftmargin=0.5cm,
+    xrightmargin=0.5cm,
+    frame=single,
+    framesep=3pt,
+    rulecolor=\color{black},
+    breaklines=true,
+    columns=fullflexible,
+    showstringspaces=false,
+    keywordstyle=\listingfont\bfseries,
+    morekeywords={Void,void,while,for,int,char,return,if,else,switch,case,break,continue,static,const,volatile,\#define,LOCAL,UChar},
+    language=C
+}
+\lstnewenvironment{codeblock}[1][]%
+  {\lstset{style=htwgcode,#1}}%
+  {}
+
+% ----------------------------------------------------------------------
+%   Zeilenabstand und Absatzformatierung
+% ----------------------------------------------------------------------
+\usepackage{setspace}
+\setstretch{1.25}           % entspricht 15 pt Zeilenabstand
+\setlength{\parindent}{0pt} % kein Einzug am Absatzanfang
+\setlength{\parskip}{\baselineskip} % eine Leerzeile zwischen Absätzen
+
+% ----------------------------------------------------------------------
+%   Kopf- und Fußzeilen
+% ----------------------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{} % alle Felder leeren
+\fancyhead[R]{\nouppercase{\leftmark}} % rechts Kapitelname
+\fancyfoot[R]{\thepage}                % Seitenzahl unten rechts
+\renewcommand{\headrulewidth}{0.2pt}   % dünne Linie oben
+\renewcommand{\footrulewidth}{0pt}     % keine Linie unten
+
+% ----------------------------------------------------------------------
+%   Hyperlinks und Referenzen
+% ----------------------------------------------------------------------
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage[ngerman]{cleveref}
+
+% ----------------------------------------------------------------------
+%   Weitere nützliche Pakete
+% ----------------------------------------------------------------------
+\usepackage{graphicx}  % für Abbildungen
+\usepackage{placeins}  % FloatBarrier für Bild-/Tabellen-Positionierung
+\usepackage{siunitx}   % Einheiten, z.B. \SI{3.5}{\meter}
+% \usepackage{physics}   % physikalische Notationen
+\usepackage{pdfpages}  % PDF-Seiten einfügen
+\usepackage{caption}   % Beschriftungen anpassen
+\usepackage{makecell}  % einfache Mehrzeilige Zellen in Tabellen
+
+% Define a caption type "listing" so \captionof{listing}{...} works
+% This creates a "Listing" counter and a "List of Listings" (file extension .lol)
+\DeclareCaptionType[fileext=lol]{listing}[Listing][List of Listings]
+
+% ----------------------------------------------------------------------
+%   Tabellen- und Abbildungsformatierung gemäß Richtlinien
+% ----------------------------------------------------------------------
+\captionsetup{
+    font={small},             % kleine Schrift (10 pt)
+    labelfont={bf},           % fettgedrucktes "Tabelle", "Bild"
+    labelsep=period,          % Punkt nach der Nummer (z.B. "Bild 1.")
+    justification=justified,  % Blocksatz in Beschriftungen
+    singlelinecheck=false     % auch einzeilige captions linksbündig
+}
+
+% ----------------------------------------------------------------------
+%   Definition der Überschriftformate (Arial fett, Abstände nach Vorgabe)
+% ----------------------------------------------------------------------
+\usepackage{titlesec}
+% Überschrift 1. Ordnung (Kapitel)
+\titleformat{\section}
+  {\bfseries\sffamily\fontsize{16pt}{20pt}\selectfont}
+  {\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{0pt}{60pt}
+
+% Überschrift 2. Ordnung
+\titleformat{\subsection}
+  {\bfseries\sffamily\fontsize{14pt}{16pt}\selectfont}
+  {\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{0.5\baselineskip}{0pt}
+
+% Überschrift 3. Ordnung
+\titleformat{\subsubsection}
+  {\bfseries\sffamily\fontsize{12pt}{14pt}\selectfont}
+  {\thesubsubsection}{1em}{}
+\titlespacing*{\subsubsection}{0pt}{0.5\baselineskip}{0pt}
