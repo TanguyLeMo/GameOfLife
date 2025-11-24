@@ -1,0 +1,22 @@
+Wöchentliche treffen Montags 15:00
+
+main
+  -> Developbranch
+    -> working Branches
+
+mergerequests auf main nach jedem implementierungsschritt
+
+Schritt 1:
+drei Teams 
+1. GUI
+Sebastian
+2. CMake
+Tanguy
+2. OpenMP
+Arthur, Hannes
+
+
+Schritt 2:
+zweier Teams
+1. MPI
+2. CUDA
