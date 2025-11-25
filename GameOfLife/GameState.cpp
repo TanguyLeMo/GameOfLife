@@ -17,6 +17,7 @@ int GameState::countLiveNeighbors(int row, int col) const {
     }
     return liveCount;
 }
+
 int GameState::countLiveNeighborsCircular(int row, int col) const {
     int liveCount = 0;
     int rows = board.size();
@@ -28,8 +29,8 @@ int GameState::countLiveNeighborsCircular(int row, int col) const {
             // skip self
             if (dr == 0 && dc == 0) continue;
 
-            int r = (row + dr + rows) % rows;  // wrapped row index
-            int c = (col + dc + cols) % cols;  // wrapped column index
+            int r = (row + dr + rows) % rows;
+            int c = (col + dc + cols) % cols;
 
             liveCount += board[r][c] ? 1 : 0;
         }
@@ -37,6 +38,7 @@ int GameState::countLiveNeighborsCircular(int row, int col) const {
 
     return liveCount;
 }
+
 void GameState::clearScreen() {
     int rows = board.size();
     for (int i = 0; i < rows; ++i)
@@ -52,9 +54,10 @@ void GameState::initializeBoard(int rows, int cols, int aliveProb) {
     }
 }
 
-GameState::GameState(int rows, int cols, int aliveProb, bool circular) {
+GameState::GameState(int rows, int cols, int aliveProb, bool circular, Render& render)
+    : circular(circular), render(render)
+{
     initializeBoard(rows, cols, aliveProb);
-    circular = circular;
 }
 
 void GameState::printBoard() {
@@ -64,6 +67,22 @@ void GameState::printBoard() {
             std::cout << ' ' << (cell ? 'O' : ' ') << ' ';
         }
         std::cout << std::endl;
+    }
+}
+
+void GameState::renderBoard() {
+    int rows = board.size();
+    int cols = board[0].size();
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c < cols; ++c) {
+            if (board[r][c]) {
+                render.setPixel(c, r);
+            }
+            else
+            {
+                render.clearPixel(c, r);
+            }
+        }
     }
 }
 
