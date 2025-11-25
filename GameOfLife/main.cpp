@@ -2,15 +2,18 @@
 #include "GameState.h"
 #include <chrono>
 #include <thread>
+#include <GL/glut.h>
+#include "Render.h"
 
-int main() {
-	int i = 0;
-	GameState game = GameState(50, 50, 30, false);
-	while (i < 100) {
-		game.printBoard();
-		game.nextGeneration();
-		i++;
-		std::this_thread::sleep_for(std::chrono::milliseconds(200));
-	}
-	return 0;
+int main(int argc, char** argv) {
+    int height = 200;
+    int width = 200;
+
+    Render render(height, width, 5, 500);
+
+    GameState game(height, width, 20, false, render);
+
+    render.myinit(&argc, argv, &game);
+
+    return 0;
 }
