@@ -1,3 +1,21 @@
+﻿# Logs
 *.log
 *.tlog
+
+# IDE / tooling
 .vs/
+.idea/
+
+# CMake build artifacts
+**/CMakeFiles/
+**/CMakeCache.txt
+**/cmake-build-*/
+**/out/
+**/x64/
+
+# NuGet packages
+**/packages/
+
+# Visual Studio generated files
+*.VC.db
+*.vcxproj.user
