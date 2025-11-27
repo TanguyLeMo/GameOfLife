@@ -19,3 +19,5 @@
 # Visual Studio generated files
 *.VC.db
 *.vcxproj.user
+.vscode/*
+build/*
