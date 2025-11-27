@@ -38,8 +38,25 @@ target_include_directories(GameOfLife
 )
 
 if(ENABLE_OPENMP)
-    find_package(OpenMP REQUIRED)
-    target_link_libraries(GameOfLife PRIVATE OpenMP::OpenMP_CXX)
+    # On AppleClang, FindOpenMP often fails; try libomp via Homebrew
+    if(APPLE)
+        # Prefer Homebrew libomp if available
+        find_library(LIBOMP NAMES omp PATHS
+            /opt/homebrew/opt/libomp/lib
+            /usr/local/opt/libomp/lib
+        )
+        if(LIBOMP)
+            target_compile_options(GameOfLife PRIVATE -Xpreprocessor -fopenmp)
+            target_link_libraries(GameOfLife PRIVATE ${LIBOMP})
+            target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
+        else()
+            message(WARNING "libomp (OpenMP runtime) not found; disabling OpenMP on Apple.")
+        endif()
+    else()
+        find_package(OpenMP REQUIRED)
+        target_link_libraries(GameOfLife PRIVATE OpenMP::OpenMP_CXX)
+        target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
+    endif()
 endif()
 
 if(ENABLE_MPI)
@@ -118,7 +135,8 @@ endif()
 
 find_package(OpenGL REQUIRED)
 
-target_link_libraries(GameOfLife
+if(WIN32)
+    target_link_libraries(GameOfLife
         PRIVATE
         freeglut
         glew32
@@ -128,15 +146,38 @@ target_link_libraries(GameOfLife
         user32
         gdi32
         winmm
-)
+    )
 
-add_custom_command(TARGET GameOfLife POST_BUILD
+    add_custom_command(TARGET GameOfLife POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:GameOfLife>"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${NUOPENGL_BINDIR}/freeglut.dll"
-                "${NUOPENGL_BINDIR}/glew32.dll"
-                "${NUOPENGL_BINDIR}/glfw3.dll"
-                "$<TARGET_FILE_DIR:GameOfLife>"
+            "${NUOPENGL_BINDIR}/freeglut.dll"
+            "${NUOPENGL_BINDIR}/glew32.dll"
+            "${NUOPENGL_BINDIR}/glfw3.dll"
+            "$<TARGET_FILE_DIR:GameOfLife>"
         COMMENT "Copying OpenGL runtime DLLs to the output directory"
-)
+    )
+elseif(APPLE)
+    # Link against Apple OpenGL + GLUT (system or Homebrew)
+    target_compile_definitions(GameOfLife PRIVATE GL_SILENCE_DEPRECATION)
+    find_package(GLUT)
+    if(GLUT_FOUND)
+        target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
+        target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIBRARIES})
+    else()
+        # Fallback: try Homebrew freeglut
+        find_library(GLUT_LIB NAMES glut PATHS
+            /opt/homebrew/lib
+            /usr/local/lib
+        )
+        if(GLUT_LIB)
+            target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIB})
+        else()
+            message(FATAL_ERROR "GLUT not found. Install with 'brew install freeglut' or enable GLFW path.")
+        endif()
+    endif()
+else()
+    # Generic UNIX: just link OpenGL; tweak as needed for your distro
+    target_link_libraries(GameOfLife PRIVATE OpenGL::GL)
+endif()
 
