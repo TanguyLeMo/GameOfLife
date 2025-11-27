@@ -34,7 +34,7 @@ void Render::myinit(int* argc, char** argv, GameState* game)
 
 void Render::setPixel(GLint x, GLint y)
 {
-    glColor3f(0.0f, 0.0f, 0.0f);
+    glColor3f(1.0f, 1.0f, 1.0f);
     glBegin(GL_QUADS);
     glVertex2i(x,   y);
     glVertex2i(x+1, y);
@@ -45,7 +45,7 @@ void Render::setPixel(GLint x, GLint y)
 
 void Render::clearPixel(GLint x, GLint y)
 {
-    glColor3f(1.0f, 1.0f, 1.0f);
+    glColor3f(0.0f, 0.0f, 0.0f);
     glBegin(GL_QUADS);
     glVertex2i(x,   y);
     glVertex2i(x+1, y);

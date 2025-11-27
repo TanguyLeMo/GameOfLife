@@ -45,17 +45,48 @@ void GameState::clearScreen() {
         std::cout << std::endl;
 }
 
+void GameState::produceLageSpaceship(std::vector<std::vector<bool>>* nboard, int pos_h, int pos_w) {
+	(*nboard)[pos_h][pos_w + 2] = 1;
+	(*nboard)[pos_h][pos_w + 3] = 1;
+	(*nboard)[pos_h - 1][pos_w] = 1;
+	(*nboard)[pos_h - 3][pos_w] = 1;
+	(*nboard)[pos_h - 4][pos_w + 1] = 1;
+	(*nboard)[pos_h - 4][pos_w + 2] = 1;
+	(*nboard)[pos_h - 4][pos_w + 3] = 1;
+	(*nboard)[pos_h - 4][pos_w + 4] = 1;
+	(*nboard)[pos_h - 4][pos_w + 5] = 1;
+	(*nboard)[pos_h - 4][pos_w + 6] = 1;
+    (*nboard)[pos_h - 3][pos_w + 6] = 1;
+    (*nboard)[pos_h - 2][pos_w + 6] = 1;
+    (*nboard)[pos_h - 1][pos_w + 5] = 1;
+}
+
 void GameState::initializeBoard(int rows, int cols, int aliveProb) {
     board.resize(rows, std::vector<bool>(cols, false));
-    for (int r = 0; r < rows; ++r) {
-        for (int c = 0; c < cols; ++c) {
-            board[r][c] = (rand() % 100) < aliveProb;
+    if (Seed == GameState::SEED::Random)
+    {
+        for (int r = 0; r < rows; ++r) {
+            for (int c = 0; c < cols; ++c) {
+                board[r][c] = (rand() % 100) < aliveProb;
+            }
+        }
+    }
+    else if (Seed ==GameState::SEED::LargeSpaceship)
+    {
+        for (int r = 0; r < rows; ++r) {
+            for (int c = 0; c < cols; ++c) {
+                board[r][c] = 0;
+            }
+        }
+        for (int i = 10; i < rows; i = i + 10)
+        {
+			produceLageSpaceship(&board, i, 5);
         }
     }
 }
 
-GameState::GameState(int rows, int cols, int aliveProb, bool circular, Render& render)
-    : circular(circular), render(render)
+GameState::GameState(int rows, int cols, int aliveProb, bool circular, Render& render, GameState::SEED Seed)
+	: circular(circular), render(render), Seed(Seed), generation(0)
 {
     initializeBoard(rows, cols, aliveProb);
 }
@@ -87,6 +118,7 @@ void GameState::renderBoard() {
 }
 
 void GameState::nextGeneration() {
+	generation++;
     std::vector<std::vector<bool>> newBoard = board;
     int rows = board.size();
     int cols = board[0].size();
@@ -101,6 +133,13 @@ void GameState::nextGeneration() {
             else {
                 newBoard[r][c] = (liveNeighbors == 3);
             }
+        }
+    }
+    if (Seed == GameState::SEED::LargeSpaceship && (generation % 30 == 0))
+    {
+        for (int i = 10; i < rows; i = i + 10)
+        {
+            produceLageSpaceship(&newBoard, i, 5);
         }
     }
     board = newBoard;
