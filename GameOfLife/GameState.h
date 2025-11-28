@@ -18,6 +18,7 @@ private:
     Mode mode;
     GameState::SEED Seed;
 	long generation;
+    std::vector<float> timeDelta;
 
     int countLiveNeighbors(int row, int col) const;
     int countLiveNeighborsCircular(int row, int col) const;

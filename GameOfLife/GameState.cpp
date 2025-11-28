@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 #include <cstdlib>
+#include <omp.h>
 
 int GameState::countLiveNeighbors(int row, int col) const {
     int liveCount = 0;
@@ -65,6 +66,7 @@ void GameState::initializeBoard(int rows, int cols, int aliveProb) {
     board.resize(rows, std::vector<bool>(cols, false));
     if (Seed == GameState::SEED::Random)
     {
+        #pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
                 board[r][c] = (rand() % 100) < aliveProb;
@@ -73,6 +75,7 @@ void GameState::initializeBoard(int rows, int cols, int aliveProb) {
     }
     else if (Seed ==GameState::SEED::LargeSpaceship)
     {
+        #pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
                 board[r][c] = 0;
@@ -86,7 +89,7 @@ void GameState::initializeBoard(int rows, int cols, int aliveProb) {
 }
 
 GameState::GameState(int rows, int cols, int aliveProb, bool circular, Render& render, GameState::SEED Seed)
-	: circular(circular), render(render), Seed(Seed), generation(0)
+	: circular(circular), render(render), Seed(Seed), generation(0), timeDelta(std::vector<float>(100))
 {
     initializeBoard(rows, cols, aliveProb);
 }
@@ -122,7 +125,9 @@ void GameState::nextGeneration() {
     std::vector<std::vector<bool>> newBoard = board;
     int rows = board.size();
     int cols = board[0].size();
-
+  	time_t beginning = time(NULL);
+  
+    #pragma omp parallel for collapse(2)
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < cols; ++c) {
             int liveNeighbors = circular ? countLiveNeighborsCircular(r, c) : countLiveNeighbors(r, c);
@@ -135,6 +140,13 @@ void GameState::nextGeneration() {
             }
         }
     }
+	time_t end = time(NULL);
+	timeDelta[generation % 100] = (end - beginning);
+    float avg = 0;
+	for (int t : timeDelta)
+		avg += t;
+	avg = avg / (generation<100 ? generation : timeDelta.size());
+	std::cout << "Average timeDelta: " << avg << " seconds." << std::endl;
     if (Seed == GameState::SEED::LargeSpaceship && (generation % 30 == 0))
     {
         for (int i = 10; i < rows; i = i + 10)
