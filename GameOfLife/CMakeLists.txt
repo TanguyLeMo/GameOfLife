@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 #option(ENABLE_CUDA "Build with CUDA support" OFF)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
-option(ENABLE_MPI "Enable MPI" OFF)
+option(ENABLE_MPI "Enable MPI" ON)
 # Leave empty to let CMake/toolkit decide; override with e.g. "75;86"
 #set(CMAKE_CUDA_ARCHITECTURES "" CACHE STRING "CUDA architectures list")
 
@@ -115,8 +115,8 @@ if(ENABLE_MPI)
         endif()
     endif()
 
-    # find_package(MPI REQUIRED)
-    # target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
+    find_package(MPI REQUIRED)
+    target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
     target_compile_definitions(GameOfLife PRIVATE USE_MPI)
 endif()
 
@@ -180,4 +180,3 @@ else()
     # Generic UNIX: just link OpenGL; tweak as needed for your distro
     target_link_libraries(GameOfLife PRIVATE OpenGL::GL)
 endif()
-
