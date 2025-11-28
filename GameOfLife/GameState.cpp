@@ -6,7 +6,6 @@
 #include <cstdlib>
 #include <omp.h>
 
-
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
     const std::size_t rows = board.size();
@@ -91,10 +90,21 @@ void GameState::initialize_board(const std::uint32_t rows,const std::uint32_t co
     }
 }
 
-GameState::GameState(const int rows,const int cols,const int aliveProb,const bool circular, Render& render, const SEED seed)
-	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<float>(100))
+GameState::GameState(const int rows,const int cols, const int pixel_size, const int refresh_rate, const int aliveProb,const bool circular, Render& render, const SEED seed)
+	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<float>(100)), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
     initialize_board(rows, cols, aliveProb);
+}
+
+void GameState::register_at_renderer() {
+	this->render.myregister(
+        this->board.size(),
+        this->board[0].size(),
+        this->pixel_size,
+        this->refresh_rate,
+        [this]() {this->render_board(); },
+        [this]() {this->next_generation(); }
+    );
 }
 
 void GameState::print_board() const {
@@ -150,7 +160,7 @@ void GameState::next_generation() {
 
 	avg = avg / (generation<100 ? generation : time_delta.size());
 
-	std::cout << "Average timeDelta: " << avg << " seconds." << std::endl;
+	std::cout << "Average timeDelta(nextGen): " << avg << " seconds." << std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
         for (int i = 10; i < rows; i = i + 10)
