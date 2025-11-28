@@ -6,16 +6,16 @@
 Render* Render::s_instance = nullptr;
 
 Render::Render(int height, int width, int cellPixel, int refreshMs)
-    : height(height), width(width), cellPixel(cellPixel), refreshMs(refreshMs), gamePtr(nullptr)
+    : height(height), width(width), cell_pixel(cellPixel), refresh_ms(refreshMs), game_ptr(nullptr)
 {}
 
-void Render::myinit(int* argc, char** argv, GameState* game)
+void Render::my_init(int* argc, char** argv,  GameState* game)
 {
     s_instance = this;
-    gamePtr = game;
+    game_ptr = game;
     glutInit(argc, argv);
-    int winW = std::max(100, width * cellPixel);
-    int winH = std::max(100, height * cellPixel);
+    const std::uint32_t winW = std::max(100u, width * cell_pixel);
+    const std::uint32_t winH = std::max(100u, height * cell_pixel);
     glutInitWindowSize(winW, winH);
     glutInitWindowPosition(10, 10);
     glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
@@ -26,13 +26,13 @@ void Render::myinit(int* argc, char** argv, GameState* game)
     gluOrtho2D(0.0, (GLdouble)width, 0.0, (GLdouble)height);
     glutDisplayFunc(Render::display);
 
-    if (gamePtr) {
-        glutTimerFunc(refreshMs, Render::timer, 0);
+    if (game_ptr) {
+        glutTimerFunc(refresh_ms, Render::timer, 0);
     }
     glutMainLoop();
 }
 
-void Render::setPixel(GLint x, GLint y)
+void Render::set_pixel(const GLint x,const GLint y)
 {
     glColor3f(1.0f, 1.0f, 1.0f);
     glBegin(GL_QUADS);
@@ -43,7 +43,7 @@ void Render::setPixel(GLint x, GLint y)
     glEnd();
 }
 
-void Render::clearPixel(GLint x, GLint y)
+void Render::clear_pixel(const GLint x,const GLint y)
 {
     glColor3f(0.0f, 0.0f, 0.0f);
     glBegin(GL_QUADS);
@@ -54,24 +54,24 @@ void Render::clearPixel(GLint x, GLint y)
     glEnd();
 }
 
-void Render::displayImpl()
+void Render::display_impl() const
 {
     glClear(GL_COLOR_BUFFER_BIT);
-    if (gamePtr) {
-        gamePtr->renderBoard();
+    if (game_ptr) {
+        game_ptr->render_board();
     }
     glFlush();
 }
 
 void Render::display()
 {
-    if (s_instance) s_instance->displayImpl();
+    if (s_instance) s_instance->display_impl();
 }
 
 void Render::timer(int value)
 {
-    if (!s_instance || !s_instance->gamePtr) return;
-    s_instance->gamePtr->nextGeneration();
+    if (!s_instance || !s_instance->game_ptr) return;
+    s_instance->game_ptr->next_generation();
     glutPostRedisplay();
-    glutTimerFunc(s_instance->refreshMs, Render::timer, 0);
+    glutTimerFunc(s_instance->refresh_ms, Render::timer, 0);
 }
