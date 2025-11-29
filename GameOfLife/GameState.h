@@ -1,6 +1,6 @@
 #pragma once
-#include <vector>
 #include "Render.h"
+#include <vector>
 
 class GameState {
 public:

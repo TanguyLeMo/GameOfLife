@@ -1,9 +1,8 @@
-#include <iostream>
 #include "GameState.h"
-#include <chrono>
-#include <thread>
-#include <GL/glut.h>
 #include "Render.h"
+
+#include <iostream>
+#include <GL/glut.h>
 
 int main(int argc, char** argv) {
     int height = 1080;

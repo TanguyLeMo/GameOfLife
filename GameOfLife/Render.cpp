@@ -1,4 +1,5 @@
 #include "Render.h"
+
 #include <GL/glut.h>
 #include <algorithm>
 #include <iostream>
