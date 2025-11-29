@@ -1,5 +1,5 @@
 #pragma once
-#include <memory>
+#include <cstdint>
 #include <GL/glut.h>
 #include <functional>
 #include <cstdint>
