@@ -1,13 +1,15 @@
 #include "GameState.h"
+
 #include <iostream>
 #include <vector>
 #include <cstdlib>
 #include <omp.h>
 
-int GameState::countLiveNeighbors(int row, int col) const {
+
+int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
-    int rows = board.size();
-    int cols = board[0].size();
+    const std::size_t rows = board.size();
+    const std::size_t cols = board[0].size();
 
     for (int r = row - 1; r <= row + 1; ++r) {
         for (int c = col - 1; c <= col + 1; ++c) {
@@ -19,10 +21,10 @@ int GameState::countLiveNeighbors(int row, int col) const {
     return liveCount;
 }
 
-int GameState::countLiveNeighborsCircular(int row, int col) const {
+int GameState::count_live_neighbors_circular(const int row,const int col) const {
     int liveCount = 0;
-    int rows = board.size();
-    int cols = board[0].size();
+    const std::size_t rows = board.size();
+    const std::size_t cols = board[0].size();
 
     for (int dr = -1; dr <= 1; ++dr) {
         for (int dc = -1; dc <= 1; ++dc) {
@@ -30,8 +32,8 @@ int GameState::countLiveNeighborsCircular(int row, int col) const {
             // skip self
             if (dr == 0 && dc == 0) continue;
 
-            int r = (row + dr + rows) % rows;
-            int c = (col + dc + cols) % cols;
+            const std::size_t r = (row + dr + rows) % rows;
+            const std::size_t c = (col + dc + cols) % cols;
 
             liveCount += board[r][c] ? 1 : 0;
         }
@@ -40,97 +42,96 @@ int GameState::countLiveNeighborsCircular(int row, int col) const {
     return liveCount;
 }
 
-void GameState::clearScreen() {
-    int rows = board.size();
+void GameState::clear_screen() const {
+    const std::size_t rows = board.size();
     for (int i = 0; i < rows; ++i)
         std::cout << std::endl;
 }
 
-void GameState::produceLageSpaceship(std::vector<std::vector<bool>>* nboard, int pos_h, int pos_w) {
-	(*nboard)[pos_h][pos_w + 2] = 1;
-	(*nboard)[pos_h][pos_w + 3] = 1;
-	(*nboard)[pos_h - 1][pos_w] = 1;
-	(*nboard)[pos_h - 3][pos_w] = 1;
-	(*nboard)[pos_h - 4][pos_w + 1] = 1;
-	(*nboard)[pos_h - 4][pos_w + 2] = 1;
-	(*nboard)[pos_h - 4][pos_w + 3] = 1;
-	(*nboard)[pos_h - 4][pos_w + 4] = 1;
-	(*nboard)[pos_h - 4][pos_w + 5] = 1;
-	(*nboard)[pos_h - 4][pos_w + 6] = 1;
-    (*nboard)[pos_h - 3][pos_w + 6] = 1;
-    (*nboard)[pos_h - 2][pos_w + 6] = 1;
-    (*nboard)[pos_h - 1][pos_w + 5] = 1;
+void GameState::produce_lage_spaceship(std::vector<std::vector<bool>> &n_board,const int pos_h,const int pos_w) {
+	n_board[pos_h][pos_w + 2] = true;
+	n_board[pos_h][pos_w + 3] = true;
+	n_board[pos_h - 1][pos_w] = true;
+	n_board[pos_h - 3][pos_w] = true;
+	n_board[pos_h - 4][pos_w + 1] = true;
+	n_board[pos_h - 4][pos_w + 2] = true;
+	n_board[pos_h - 4][pos_w + 3] = true;
+	n_board[pos_h - 4][pos_w + 4] = true;
+	n_board[pos_h - 4][pos_w + 5] = true;
+	n_board[pos_h - 4][pos_w + 6] = true;
+    n_board[pos_h - 3][pos_w + 6] = true;
+    n_board[pos_h - 2][pos_w + 6] = true;
+    n_board[pos_h - 1][pos_w + 5] = true;
 }
 
-void GameState::initializeBoard(int rows, int cols, int aliveProb) {
+void GameState::initialize_board(const std::uint32_t rows,const std::uint32_t cols,const std::uint32_t alive_prob) {
     board.resize(rows, std::vector<bool>(cols, false));
-    if (Seed == GameState::SEED::Random)
+    if (Seed == GameState::SEED::random)
     {
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
-                board[r][c] = (rand() % 100) < aliveProb;
+                board[r][c] = (rand() % 100) < alive_prob;
             }
         }
     }
-    else if (Seed ==GameState::SEED::LargeSpaceship)
+    else if (Seed ==GameState::SEED::large_spaceship)
     {
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
-                board[r][c] = 0;
+                board[r][c] = false;
             }
         }
         for (int i = 10; i < rows; i = i + 10)
         {
-			produceLageSpaceship(&board, i, 5);
+			produce_lage_spaceship(board, i, 5);
         }
     }
 }
 
-GameState::GameState(int rows, int cols, int aliveProb, bool circular, Render& render, GameState::SEED Seed)
-	: circular(circular), render(render), Seed(Seed), generation(0), timeDelta(std::vector<float>(100))
+GameState::GameState(const int rows,const int cols,const int aliveProb,const bool circular, Render& render, const SEED seed)
+	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<float>(100))
 {
-    initializeBoard(rows, cols, aliveProb);
+    initialize_board(rows, cols, aliveProb);
 }
 
-void GameState::printBoard() {
-    clearScreen();
+void GameState::print_board() const {
+    clear_screen();
     for (const auto& row : board) {
-        for (bool cell : row) {
+        for (const bool &cell : row) {
             std::cout << ' ' << (cell ? 'O' : ' ') << ' ';
         }
         std::cout << std::endl;
     }
 }
 
-void GameState::renderBoard() {
-    int rows = board.size();
-    int cols = board[0].size();
+void GameState::render_board() {
+    const std::uint32_t rows = board.size();
+    const std::uint32_t cols = board[0].size();
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < cols; ++c) {
             if (board[r][c]) {
-                render.setPixel(c, r);
+                render.set_pixel(c, r);
             }
             else
             {
-                render.clearPixel(c, r);
+                render.clear_pixel(c, r);
             }
         }
     }
 }
 
-void GameState::nextGeneration() {
+void GameState::next_generation() {
 	generation++;
     std::vector<std::vector<bool>> newBoard = board;
-    int rows = board.size();
-    int cols = board[0].size();
-  	time_t beginning = time(NULL);
-  
+    const auto rows = board.size();
+    const auto cols = board[0].size();
+  	auto beginning = time(NULL);
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < cols; ++c) {
-            int liveNeighbors = circular ? countLiveNeighborsCircular(r, c) : countLiveNeighbors(r, c);
+            int liveNeighbors = circular ? count_live_neighbors_circular(r, c) : count_live_neighbors(r, c);
 
             if (board[r][c]) {
                 newBoard[r][c] = (liveNeighbors == 2 || liveNeighbors == 3);
@@ -140,18 +141,20 @@ void GameState::nextGeneration() {
             }
         }
     }
-	time_t end = time(NULL);
-	timeDelta[generation % 100] = (end - beginning);
+	auto end = time(NULL);
+	time_delta[generation % 100] = (end - beginning);
     float avg = 0;
-	for (int t : timeDelta)
+	for (int t : time_delta)
 		avg += t;
-	avg = avg / (generation<100 ? generation : timeDelta.size());
+
+	avg = avg / (generation<100 ? generation : time_delta.size());
+
 	std::cout << "Average timeDelta: " << avg << " seconds." << std::endl;
-    if (Seed == GameState::SEED::LargeSpaceship && (generation % 30 == 0))
+    if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
         for (int i = 10; i < rows; i = i + 10)
         {
-            produceLageSpaceship(&newBoard, i, 5);
+            produce_lage_spaceship(newBoard, i, 5);
         }
     }
     board = newBoard;

@@ -11,9 +11,9 @@ int main(int argc, char** argv) {
 
     Render render(height, width, 1, 5);
 
-    GameState game(height, width, 10, false, render, GameState::SEED::Random);
+    GameState game(height, width, 10, false, render, GameState::SEED::random);
 
-    render.myinit(&argc, argv, &game);
+    render.my_init(&argc, argv, &game);
 
     return 0;
 }
