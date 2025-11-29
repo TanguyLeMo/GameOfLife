@@ -12,6 +12,7 @@
 **/cmake-build-*/
 **/out/
 **/x64/
+**/Debug/
 
 # NuGet packages
 **/packages/

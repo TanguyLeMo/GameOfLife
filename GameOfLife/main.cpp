@@ -1,19 +1,21 @@
-#include <iostream>
 #include "GameState.h"
-#include <chrono>
-#include <thread>
-#include <GL/glut.h>
 #include "Render.h"
 
+#include <iostream>
+#include <GL/glut.h>
+
 int main(int argc, char** argv) {
-    int height = 700;
-    int width = 700;
+    int height = 1080;
+    int width = 1920;
+	int pixel_size = 1;
+	int refresh_rate = 50;
+	int alive_prob = 30;
 
-    Render render(height, width, 1, 5);
+    Render render(&argc, argv);
 
-    GameState game(height, width, 10, false, render, GameState::SEED::random);
+    GameState game(height, width, pixel_size, refresh_rate, alive_prob, false, render, GameState::SEED::random);
 
-    render.my_init(&argc, argv, &game);
-
+	game.register_at_renderer();
+	render.start();
     return 0;
 }

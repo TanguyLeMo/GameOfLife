@@ -1,36 +1,47 @@
 #include "Render.h"
-#include "GameState.h"
+
 #include <GL/glut.h>
 #include <algorithm>
+#include <iostream>
+#include <cstdlib>
 
 Render* Render::s_instance = nullptr;
 
-Render::Render(int height, int width, int cellPixel, int refreshMs)
-    : height(height), width(width), cell_pixel(cellPixel), refresh_ms(refreshMs), game_ptr(nullptr)
-{}
-
-void Render::my_init(int* argc, char** argv,  GameState* game)
+Render::Render(int* argc, char** argv)
+	: height(0), width(0), cell_pixel(0), refresh_ms(0), draw_callback(nullptr), update_callback(nullptr), window_id(0)
 {
     s_instance = this;
-    game_ptr = game;
     glutInit(argc, argv);
-    const std::uint32_t winW = std::max(100u, width * cell_pixel);
-    const std::uint32_t winH = std::max(100u, height * cell_pixel);
+}
+
+void Render::myregister(int height, int width, int cell_pixel, int refresh_ms, std::function<void()> draw_cb, std::function<void()> update_cb)
+{
+	this->height = height;
+	this->width = width;
+	this->cell_pixel = cell_pixel;
+	this->refresh_ms = refresh_ms;
+    const std::uint32_t winW = std::max(100u, width * this->cell_pixel);
+    const std::uint32_t winH = std::max(100u, height * this->cell_pixel);
     glutInitWindowSize(winW, winH);
     glutInitWindowPosition(10, 10);
     glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
-    glutCreateWindow("Game of Life");
+    this ->window_id = glutCreateWindow("Game of Life");
     glClearColor(1.0f, 1.0f, 1.0f, 0.0f);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     gluOrtho2D(0.0, (GLdouble)width, 0.0, (GLdouble)height);
     glutDisplayFunc(Render::display);
+    draw_callback = std::move(draw_cb);
+    update_callback = std::move(update_cb);
+    glutTimerFunc(refresh_ms, Render::timer, 0);
+}
 
-    if (game_ptr) {
-        glutTimerFunc(refresh_ms, Render::timer, 0);
-    }
+void Render::start()
+{
     glutMainLoop();
 }
+
+void Render::stop() {}
 
 void Render::set_pixel(const GLint x,const GLint y)
 {
@@ -56,22 +67,28 @@ void Render::clear_pixel(const GLint x,const GLint y)
 
 void Render::display_impl() const
 {
-    glClear(GL_COLOR_BUFFER_BIT);
-    if (game_ptr) {
-        game_ptr->render_board();
+    if (draw_callback) {
+        draw_callback();
     }
     glFlush();
 }
 
 void Render::display()
 {
-    if (s_instance) s_instance->display_impl();
+    if (!s_instance) return;
+	auto begin = time(NULL);
+    s_instance->display_impl();
+	auto end = time(NULL);
+	std::cout << "Render time: " << (end - begin) << " seconds." << std::endl;
 }
 
 void Render::timer(int value)
 {
-    if (!s_instance || !s_instance->game_ptr) return;
-    s_instance->game_ptr->next_generation();
+    (void)value;
+    if (!s_instance) return;
+    if (s_instance->update_callback) {
+        s_instance->update_callback();
+    }
     glutPostRedisplay();
     glutTimerFunc(s_instance->refresh_ms, Render::timer, 0);
 }

@@ -1,23 +1,31 @@
 #pragma once
 #include <cstdint>
 #include <GL/glut.h>
-
-class GameState;
+#include <functional>
+#include <cstdint>
 
 class Render {
 public:
-	Render(int height, int width, int cellPixel, int refreshMs);
-	void my_init(int *argc, char **argv, GameState *game);
+	Render(int* argc, char** argv);
 	void display_impl() const;
 	void set_pixel(GLint x, GLint y);
 	void clear_pixel(GLint x, GLint y);
 	static void display();
 	static void timer(int value);
+
+	void myregister(int height, int width, int cellPixel, int refreshMs, std::function<void()> draw_cb, std::function<void()> update_cb);
+	void start();
+	void stop();
+
 private:
 	std::uint32_t height;
 	std::uint32_t width;
 	std::uint32_t cell_pixel;
 	std::uint32_t refresh_ms;
-	GameState *game_ptr;
+
+	std::function<void()> draw_callback;
+	std::function<void()> update_callback;
+
 	static Render* s_instance;
+	int window_id;
 };

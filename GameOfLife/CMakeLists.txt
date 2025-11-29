@@ -180,4 +180,3 @@ else()
     # Generic UNIX: just link OpenGL; tweak as needed for your distro
     target_link_libraries(GameOfLife PRIVATE OpenGL::GL)
 endif()
-
