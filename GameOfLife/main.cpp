@@ -5,10 +5,10 @@
 #include <GL/glut.h>
 
 int main(int argc, char** argv) {
-    int height = 1080;
-    int width = 1920;
-	int pixel_size = 1;
-	int refresh_rate = 50;
+    int height = 1080/4;
+    int width = 1920/4;
+	int pixel_size = 5;
+	int refresh_rate = 5;
 	int alive_prob = 30;
 
     Render render(&argc, argv);
