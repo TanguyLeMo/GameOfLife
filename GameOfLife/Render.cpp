@@ -83,7 +83,7 @@ void Render::display()
 	std::cout << "Render time: " << (end - begin) << " seconds." << std::endl;
 }
 
-void Render::timer(int value)
+void Render::timer(const int value)
 {
     (void)value;
     if (!s_instance) return;

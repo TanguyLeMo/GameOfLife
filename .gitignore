@@ -12,7 +12,10 @@
 **/cmake-build-*/
 **/out/
 **/x64/
+**/x64
 **/Debug/
+**/build/
+**/cmake-build-debug
 
 # NuGet packages
 **/packages/
@@ -22,3 +25,4 @@
 *.vcxproj.user
 .vscode/*
 build/*
+/GameOfLife/x64/

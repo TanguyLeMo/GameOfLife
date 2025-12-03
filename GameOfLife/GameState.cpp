@@ -7,8 +7,6 @@
 #include <numeric>
 #include <omp.h>
 
-
-
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
     const std::size_t rows = board.size();
@@ -41,7 +39,6 @@ int GameState::count_live_neighbors_circular(const int row,const int col) const 
             liveCount += board[r][c] ? 1 : 0;
         }
     }
-
     return liveCount;
 }
 
@@ -72,13 +69,13 @@ void GameState::initialize_board(const std::uint32_t rows,const std::uint32_t co
     if (Seed == GameState::SEED::random)
     {
         #pragma omp parallel for collapse(2)
-        for (int r = 0; r < rows; ++r) {
+        for (std::int32_t r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
                 board[r][c] = (rand() % 100) < alive_prob;
             }
         }
     }
-    else if (Seed ==GameState::SEED::large_spaceship)
+    else if (Seed == GameState::SEED::large_spaceship)
     {
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r) {
@@ -94,8 +91,9 @@ void GameState::initialize_board(const std::uint32_t rows,const std::uint32_t co
 }
 
 GameState::GameState(const int rows,const int cols, const int pixel_size, const int refresh_rate, const int aliveProb,const bool circular, Render& render, const SEED seed)
-	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<std::chrono::microseconds>(TIME_DELTA_SIZE)), pixel_size(pixel_size), refresh_rate(refresh_rate)
+	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
+    time_delta.reserve(TIME_DELTA_SIZE);
     initialize_board(rows, cols, aliveProb);
 }
 
@@ -141,30 +139,45 @@ void GameState::next_generation() {
     std::vector<std::vector<bool>> newBoard = board;
     const auto rows = board.size();
     const auto cols = board[0].size();
-    auto start = std::chrono::system_clock::now();
+    const auto start = std::chrono::system_clock::now();
     #pragma omp parallel for collapse(2)
-    for (int r = 0; r < rows; ++r) {
-        for (int c = 0; c < cols; ++c) {
-            int liveNeighbors = circular ? count_live_neighbors_circular(r, c) : count_live_neighbors(r, c);
-
-            if (board[r][c]) {
+    for (int r = 0; r < rows; ++r)
+        {
+        for (int c = 0; c < cols; ++c)
+            {
+            const int liveNeighbors = circular ? count_live_neighbors_circular(r, c) : count_live_neighbors(r, c);
+            if (board[r][c])
+            {
                 newBoard[r][c] = (liveNeighbors == 2 || liveNeighbors == 3);
             }
-            else {
+            else
+            {
                 newBoard[r][c] = (liveNeighbors == 3);
             }
         }
     }
 	const auto end = std::chrono::system_clock::now();
-
-    const auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
-    const auto current_generation_index = generation / time_delta.capacity();
-    time_delta[current_generation_index] = duration;
-    const auto total = std::accumulate(time_delta.begin(), time_delta.end(), TIME_DELTA_DURATION_TYPE(0));
-
-	const auto avg = total / (generation < 100 ? generation : time_delta.size());
-
-	std::cout << "Average timeDelta(nextGen): " << avg << " seconds." << std::endl;
+    const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
+    if (time_delta.size() < TIME_DELTA_SIZE)
+    {
+        time_delta.push_back(duration);
+    }
+    else
+    {
+        const auto current_generation_index = generation % time_delta.size();
+        time_delta[current_generation_index] = duration;
+    }
+    const auto total =
+        std::accumulate(
+            time_delta.begin(),
+            time_delta.end(),
+            TIME_DELTA_DURATION_TYPE::zero(),
+            [](auto a, auto b) { return a + b; }
+        );
+	const auto avg = total / time_delta.size();
+	std::cout << "Average timeDelta(nextGen): " << avg <<  std::endl;
+    std::cout << "Time delta size: " << time_delta.size() << std::endl;
+    std::cout << "Time delta capacity: " << time_delta.capacity() << std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
         for (int i = 10; i < rows; i = i + 10)
