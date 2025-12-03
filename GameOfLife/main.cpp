@@ -5,11 +5,11 @@
 #include <GL/glut.h>
 
 int main(int argc, char** argv) {
-    int height = 1080/4;
-    int width = 1920/4;
-	int pixel_size = 5;
-	int refresh_rate = 5;
-	int alive_prob = 30;
+    constexpr std::int32_t height = 1080/4;
+    constexpr std::int32_t width = 1920/4;
+	constexpr std::int32_t pixel_size = 5;
+	constexpr std::int32_t refresh_rate = 5;
+	constexpr std::int32_t alive_prob = 30;
 
     Render render(&argc, argv);
 

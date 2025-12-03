@@ -3,7 +3,11 @@
 #include <iostream>
 #include <vector>
 #include <cstdlib>
+#include <chrono>
+#include <numeric>
 #include <omp.h>
+
+
 
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
@@ -90,7 +94,7 @@ void GameState::initialize_board(const std::uint32_t rows,const std::uint32_t co
 }
 
 GameState::GameState(const int rows,const int cols, const int pixel_size, const int refresh_rate, const int aliveProb,const bool circular, Render& render, const SEED seed)
-	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<float>(100)), pixel_size(pixel_size), refresh_rate(refresh_rate)
+	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<std::chrono::microseconds>(TIME_DELTA_SIZE)), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
     initialize_board(rows, cols, aliveProb);
 }
@@ -137,7 +141,7 @@ void GameState::next_generation() {
     std::vector<std::vector<bool>> newBoard = board;
     const auto rows = board.size();
     const auto cols = board[0].size();
-  	auto beginning = time(NULL);
+    auto start = std::chrono::system_clock::now();
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < cols; ++c) {
@@ -151,13 +155,14 @@ void GameState::next_generation() {
             }
         }
     }
-	auto end = time(NULL);
-	time_delta[generation % 100] = (end - beginning);
-    float avg = 0;
-	for (int t : time_delta)
-		avg += t;
+	const auto end = std::chrono::system_clock::now();
 
-	avg = avg / (generation<100 ? generation : time_delta.size());
+    const auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    const auto current_generation_index = generation / time_delta.capacity();
+    time_delta[current_generation_index] = duration;
+    const auto total = std::accumulate(time_delta.begin(), time_delta.end(), TIME_DELTA_DURATION_TYPE(0));
+
+	const auto avg = total / (generation < 100 ? generation : time_delta.size());
 
 	std::cout << "Average timeDelta(nextGen): " << avg << " seconds." << std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))

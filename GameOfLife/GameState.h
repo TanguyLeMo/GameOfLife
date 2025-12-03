@@ -1,7 +1,10 @@
 #pragma once
 #include "Render.h"
 #include <vector>
+#include <chrono>
 
+#define TIME_DELTA_SIZE 100
+#define TIME_DELTA_DURATION_TYPE std::chrono::microseconds
 class GameState {
 public:
     enum class Mode { conway, runners };
@@ -17,7 +20,7 @@ private:
     Mode mode;
     GameState::SEED Seed;
 	long generation;
-    std::vector<float> time_delta;
+    std::vector<std::chrono::microseconds> time_delta;
 	int pixel_size;
 	int refresh_rate;
 
