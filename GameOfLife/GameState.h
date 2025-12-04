@@ -1,8 +1,13 @@
 #pragma once
 #include "Render.h"
 #include <vector>
+#include <chrono>
 
-class GameState {
+#define TIME_DELTA_SIZE 100
+#define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
+
+class GameState
+{
 public:
     enum class Mode { conway, runners };
     enum SEED {
@@ -16,10 +21,10 @@ private:
     Render &render;
     Mode mode;
     GameState::SEED Seed;
-	long generation;
-    std::vector<float> time_delta;
-	int pixel_size;
-	int refresh_rate;
+    long generation;
+    std::vector<TIME_DELTA_DURATION_TYPE> time_delta;
+    int pixel_size;
+    int refresh_rate;
 
     int count_live_neighbors(int row, int col) const;
     int count_live_neighbors_circular(int row, int col) const;

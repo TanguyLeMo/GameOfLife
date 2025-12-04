@@ -2,6 +2,7 @@
 
 #include <GL/glut.h>
 #include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <cstdlib>
 
@@ -76,13 +77,13 @@ void Render::display_impl() const
 void Render::display()
 {
     if (!s_instance) return;
-	auto begin = time(NULL);
+    const auto begin = std::chrono::system_clock::now();
     s_instance->display_impl();
-	auto end = time(NULL);
+	const auto end = std::chrono::system_clock::now();
 	std::cout << "Render time: " << (end - begin) << " seconds." << std::endl;
 }
 
-void Render::timer(int value)
+void Render::timer(const int value)
 {
     (void)value;
     if (!s_instance) return;
