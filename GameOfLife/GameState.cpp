@@ -175,7 +175,7 @@ void GameState::next_generation() {
             [](auto a, auto b) { return a + b; }
         );
 	const auto avg = total / time_delta.size();
-	std::cout << "Average timeDelta(nextGen): " << avg <<  std::endl;
+	std::cout << "Average time: " << avg <<  std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
         for (int i = 10; i < rows; i = i + 10)
