@@ -6,6 +6,8 @@
 #include <iostream>
 #include <cstdlib>
 
+#include "GameState.h"
+
 Render* Render::s_instance = nullptr;
 
 Render::Render(int* argc, char** argv)
@@ -80,7 +82,7 @@ void Render::display()
     const auto begin = std::chrono::system_clock::now();
     s_instance->display_impl();
 	const auto end = std::chrono::system_clock::now();
-	std::cout << "Render time: " << (end - begin) << " seconds." << std::endl;
+	std::cout << "Render time: " << std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - begin) << " seconds." << std::endl;
 }
 
 void Render::timer(const int value)

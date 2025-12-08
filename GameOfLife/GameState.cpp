@@ -6,6 +6,29 @@
 #include <chrono>
 #include <numeric>
 #include <omp.h>
+#include <cuda_runtime.h>
+
+#ifdef HAS_CUDA
+#include <cuda_runtime.h>
+#endif
+
+bool can_use_cuda()
+{
+#ifdef HAS_CUDA
+    int count = 0;
+    const cudaError_t err = cudaGetDeviceCount(&count);
+    std::cout << "[cuda debug] HAS_CUDA, err=" << static_cast<int>(err)
+              << " count=" << count << std::endl;
+
+    if(err == cudaSuccess && count > 0)
+        return true;
+    return false;
+#else
+    std::cout << "[cuda debug] HAS_CUDA not defined" << std::endl;
+    return false;
+#endif
+}
+
 
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
@@ -176,6 +199,7 @@ void GameState::next_generation() {
         );
 	const auto avg = total / time_delta.size();
 	std::cout << "Average time: " << avg <<  std::endl;
+    std::cout << "has Cuda :" << (can_use_cuda() ? "true" : "false") << std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
         for (int i = 10; i < rows; i = i + 10)

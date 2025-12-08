@@ -3,12 +3,12 @@ project(GameOfLife LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-#option(ENABLE_CUDA "Build with CUDA support" OFF)
+option(ENABLE_CUDA "Build with CUDA support" ON)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI "Enable MPI" ON)
 
-# Leave empty to let CMake/toolkit decide; override with e.g. "75;86"
-#set(CMAKE_CUDA_ARCHITECTURES "" CACHE STRING "CUDA architectures list")
+# Leave empty to let CMake/toolkit decide; override with e.g. "75;86" depending on your graphicscard
+set(CMAKE_CUDA_ARCHITECTURES "89" CACHE STRING "CUDA architectures list")
 
 set(NUOPENGL_VERSION 0.1.0.1)
 set(NUOPENGL_ROOT   ${CMAKE_CURRENT_SOURCE_DIR}/packages/nupengl.core.${NUOPENGL_VERSION}/build/native)
@@ -59,12 +59,13 @@ if(ENABLE_OPENMP)
 endif()
 
 
-#if(ENABLE_CUDA)
-#    enable_language(CUDA)
-#    find_package(CUDAToolkit REQUIRED)
-#    target_link_libraries(GameOfLife PRIVATE CUDA::cudart)
-#    # Add CUDA sources with target_sources(GameOfLife PRIVATE your_kernel.cu) when you create them.
-#endif()
+if(ENABLE_CUDA)
+    find_package(CUDAToolkit REQUIRED)
+    enable_language(CUDA)
+    target_link_libraries(GameOfLife PRIVATE CUDA::cudart)
+    add_compile_definitions(HAS_CUDA)
+    # Add CUDA sources with target_sources(GameOfLife PRIVATE your_kernel.cu) when you create them.
+endif()
 
 if(ENABLE_MPI)
     # Try to help FindMPI on Windows/MSVC by pointing it to the MS-MPI SDK (headers + import lib)

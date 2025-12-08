@@ -5,11 +5,15 @@
 #include <GL/glut.h>
 
 int main(int argc, char** argv) {
-    constexpr std::int32_t height = 1080/4;
-    constexpr std::int32_t width = 1920/4;
+    constexpr std::int32_t height = 1080;
+    constexpr std::int32_t width = 1920;
 	constexpr std::int32_t pixel_size = 5;
 	constexpr std::int32_t refresh_rate = 5;
 	constexpr std::int32_t alive_prob = 30;
+
+	#ifdef HAS_CUDA
+		std::cout << "CUDA build enabled" << std::endl;
+	#endif
 
     Render render(&argc, argv);
 
