@@ -6,6 +6,7 @@
 #include <chrono>
 #include <numeric>
 #include <omp.h>
+#include <random>
 
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
@@ -64,16 +65,24 @@ void GameState::produce_lage_spaceship(std::vector<std::vector<bool>> &n_board,c
     n_board[pos_h - 1][pos_w + 5] = true;
 }
 
-void GameState::initialize_board(const std::uint32_t rows,const std::uint32_t cols,const std::uint32_t alive_prob) {
+void GameState::initialize_board(const std::int32_t rows,const std::int32_t cols,const std::int32_t alive_prob) {
     board.resize(rows, std::vector<bool>(cols, false));
     if (Seed == GameState::SEED::random)
     {
-        #pragma omp parallel for collapse(2)
-        for (std::int32_t r = 0; r < rows; ++r) {
-            for (int c = 0; c < cols; ++c) {
-                board[r][c] = (rand() % 100) < alive_prob;
+            #pragma omp for collapse(2)
+            for (std::int32_t r = 0; r < rows; ++r)
+            {
+                for (std::int32_t c = 0; c < cols; ++c)
+                {
+                    std::random_device rd;
+                    const unsigned int tid = omp_get_thread_num();
+                    const unsigned int seed = rd() ^ tid;
+                    std::mt19937 gen(seed);
+                    std::uniform_int_distribution<std::uint32_t> dist(0, 99);
+                    board[r][c] = (dist(gen) < alive_prob);
+                }
             }
-        }
+        
     }
     else if (Seed == GameState::SEED::large_spaceship)
     {

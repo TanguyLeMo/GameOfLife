@@ -28,7 +28,7 @@ private:
 
     int count_live_neighbors(int row, int col) const;
     int count_live_neighbors_circular(int row, int col) const;
-    void initialize_board(std::uint32_t rows, std::uint32_t cols, std::uint32_t alive_prob) ;
+    void initialize_board(std::int32_t rows, std::int32_t cols, std::int32_t alive_prob);
     void clear_screen() const;
     void produce_lage_spaceship(std::vector<std::vector<bool>> &board, int pos_x, int pos_y);
     void render_board();
