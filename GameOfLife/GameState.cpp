@@ -10,6 +10,7 @@
 #include <fstream>
 #include <filesystem>
 #include <format>
+#include <mpi.h>
 
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
@@ -146,48 +147,57 @@ void GameState::render_board() {
 }
 
 void GameState::next_generation() {
-	generation++;
-    std::vector<std::vector<bool>> newBoard = board;
-    const auto rows = board.size();
-    const auto cols = board[0].size();
-    const auto start = std::chrono::system_clock::now();
+    int rank = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    if (rank == 0)
+    {
+		std::cout << "Main process rank: " << rank << std::endl;
+	    generation++;
+        std::vector<std::vector<bool>> newBoard = board;
+        const auto rows = board.size();
+        const auto cols = board[0].size();
+        const auto start = std::chrono::system_clock::now();
 #pragma omp parallel for collapse(2)
-    for (int r = 0; r < rows; ++r)
-        {
-        for (int c = 0; c < cols; ++c)
+        for (int r = 0; r < rows; ++r)
             {
-            const int liveNeighbors = circular ? count_live_neighbors_circular(r, c) : count_live_neighbors(r, c);
-            if (board[r][c])
-            {
-                newBoard[r][c] = (liveNeighbors == 2 || liveNeighbors == 3);
-            }
-            else
-            {
-                newBoard[r][c] = (liveNeighbors == 3);
+            for (int c = 0; c < cols; ++c)
+                {
+                const int liveNeighbors = circular ? count_live_neighbors_circular(r, c) : count_live_neighbors(r, c);
+                if (board[r][c])
+                {
+                    newBoard[r][c] = (liveNeighbors == 2 || liveNeighbors == 3);
+                }
+                else
+                {
+                    newBoard[r][c] = (liveNeighbors == 3);
+                }
             }
         }
-    }
-	const auto end = std::chrono::system_clock::now();
-    const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
-    if (time_delta.size() < TIME_DELTA_SIZE)
-    {
-        time_delta.push_back(duration);
+	    const auto end = std::chrono::system_clock::now();
+        const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
+        if (time_delta.size() < TIME_DELTA_SIZE)
+        {
+            time_delta.push_back(duration);
+        }
+        else
+        {
+            const auto current_generation_index = generation % time_delta.size();
+            time_delta[current_generation_index] = duration;
+        }
+	    const auto avg = calculate_avg_time_delta();
+	    std::cout << "Average time: " << avg <<  std::endl;
+        if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
+        {
+            for (int i = 10; i < rows; i = i + 10)
+            {
+                produce_lage_spaceship(newBoard, i, 5);
+            }
+        }
+        board = newBoard;
     }
     else
     {
-        const auto current_generation_index = generation % time_delta.size();
-        time_delta[current_generation_index] = duration;
+		std::cout << "Worker process: " << rank << std::endl;
     }
-	const auto avg = calculate_avg_time_delta();
-	std::cout << "Average time: " << avg <<  std::endl;
-    if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
-    {
-        for (int i = 10; i < rows; i = i + 10)
-        {
-            produce_lage_spaceship(newBoard, i, 5);
-        }
-    }
-    board = newBoard;
 }
 
 int GameState::calculate_avg_time_delta() const {

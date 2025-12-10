@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.24)
+﻿cmake_minimum_required(VERSION 3.24)
 project(GameOfLife LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -66,17 +66,69 @@ endif()
 #    # Add CUDA sources with target_sources(GameOfLife PRIVATE your_kernel.cu) when you create them.
 #endif()
 
+# MPI support
+# MPI support (allows manual include/lib paths)
+# Provide manual MPI paths via the cache variables:
+#  -MPI_INCLUDE_DIR (directory containing mpi.h)
+#  -MPI_LIBRARY     (full path to the MPI import/library file, e.g. msmpi.lib or libmpi.a)
+# Manual MPI paths (leave empty to use find_package)
+# Set these to the full, correct paths for your installation (adjust arch if needed).
+set(MPI_INCLUDE_DIR "C:/Program Files (x86)/Microsoft SDKs/MPI/Include" CACHE PATH "Manual MPI include directory (contains mpi.h)")
+set(MPI_LIBRARY "C:/Program Files (x86)/Microsoft SDKs/MPI/Lib/x64/msmpi.lib" CACHE FILEPATH "Manual MPI library file (full path, e.g. .../msmpi.lib)")
+
 if(ENABLE_MPI)
-    # Try to help FindMPI on Windows/MSVC by pointing it to the MS-MPI SDK (headers + import lib)
-    message(STATUS "MS-MPI SDK detected.")
-    find_package(MPI REQUIRED)
-    target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
-    target_compile_definitions(GameOfLife PRIVATE USE_MPI)
+    if (MPI_INCLUDE_DIR AND MPI_LIBRARY)
+        message(STATUS "Using manual MPI paths: include='${MPI_INCLUDE_DIR}' lib='${MPI_LIBRARY}'")
+        target_include_directories(GameOfLife PRIVATE "${MPI_INCLUDE_DIR}")
+        target_link_libraries(GameOfLife PRIVATE "${MPI_LIBRARY}")
+        target_compile_definitions(GameOfLife PRIVATE USE_MPI)
+    else()
+        # Optional: help FindMPI on Windows/MSVC by providing common MS‑MPI SDK default
+        if(MSVC AND NOT DEFINED ENV{MPI_ROOT})
+            set(ENV{MPI_ROOT} "C:/Program Files (x86)/Microsoft SDKs/MPI")
+        endif()
+
+        find_package(MPI REQUIRED)
+
+        # Debug printout
+        message(STATUS "MPI found: ${MPI_FOUND}")
+        message(STATUS "MPI include dirs: ${MPI_C_INCLUDE_PATH} ${MPI_CXX_INCLUDE_DIRS}")
+        message(STATUS "MPI libs: ${MPI_LIBRARIES} ${MPI_CXX_LIBRARIES}")
+
+        # Preferred: imported target
+        if (TARGET MPI::MPI_CXX)
+            target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
+            target_compile_definitions(GameOfLife PRIVATE USE_MPI)
+        else()
+            # Compatibility fallback
+            if (DEFINED MPI_CXX_INCLUDE_DIRS AND MPI_CXX_INCLUDE_DIRS)
+                target_include_directories(GameOfLife PRIVATE ${MPI_CXX_INCLUDE_DIRS})
+            elseif(DEFINED MPI_C_INCLUDE_PATH AND MPI_C_INCLUDE_PATH)
+                target_include_directories(GameOfLife PRIVATE ${MPI_C_INCLUDE_PATH})
+            elseif(DEFINED ENV{MPI_ROOT})
+                target_include_directories(GameOfLife PRIVATE "$ENV{MPI_ROOT}/Include")
+            else()
+                message(WARNING "MPI include directory not set; you may need to set MPI_ROOT or MPI_C_INCLUDE_PATH")
+            endif()
+
+            if (DEFINED MPI_CXX_LIBRARIES AND MPI_CXX_LIBRARIES)
+                target_link_libraries(GameOfLife PRIVATE ${MPI_CXX_LIBRARIES})
+            elseif (DEFINED MPI_LIBRARIES AND MPI_LIBRARIES)
+                target_link_libraries(GameOfLife PRIVATE ${MPI_LIBRARIES})
+            elseif(DEFINED ENV{MPI_ROOT})
+                target_link_libraries(GameOfLife PRIVATE "$ENV{MPI_ROOT}/Lib/x64/msmpi.lib")
+            else()
+                message(WARNING "MPI libraries not set; you may need to set MPI_ROOT or MPI_LIBRARIES")
+            endif()
+
+            target_compile_definitions(GameOfLife PRIVATE USE_MPI)
+        endif()
+    endif()
 endif()
 
 if(MSVC)
     target_link_directories(GameOfLife PRIVATE ${NUOPENGL_LIBDIR})
-    target_compile_definitions(GameOfLife PRIVATE _CONSOLE)
+    target_compile_definitions(GameOfLife PRIVATE _CONSOLE) 
     target_compile_options(GameOfLife PRIVATE /W3 /sdl /permissive-)
 endif()
 
