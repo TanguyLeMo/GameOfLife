@@ -6,6 +6,7 @@
 #include <chrono>
 #include <numeric>
 #include <random>
+#include <omp.h>
 #include <fstream>
 #include <filesystem>
 #include <format>
@@ -71,12 +72,13 @@ void GameState::initialize_board(const std::int32_t rows,const std::int32_t cols
     board.resize(rows, std::vector<bool>(cols, false));
     if (Seed == GameState::SEED::random)
     {
+#pragma omp parallel for collapse(2)
             for (std::int32_t r = 0; r < rows; ++r)
             {
                 for (std::int32_t c = 0; c < cols; ++c)
                 {
                     std::random_device rd;
-                    const unsigned int tid = r + c;
+                    const unsigned int tid = omp_get_thread_num();
                     const unsigned int seed = rd() ^ tid;
                     std::mt19937 gen(seed);
                     std::uniform_int_distribution<std::uint32_t> dist(0, 99);
@@ -86,6 +88,7 @@ void GameState::initialize_board(const std::int32_t rows,const std::int32_t cols
     }
     else if (Seed == GameState::SEED::large_spaceship)
     {
+#pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
                 board[r][c] = false;
@@ -148,6 +151,7 @@ void GameState::next_generation() {
     const auto rows = board.size();
     const auto cols = board[0].size();
     const auto start = std::chrono::system_clock::now();
+#pragma omp parallel for collapse(2)
     for (int r = 0; r < rows; ++r)
         {
         for (int c = 0; c < cols; ++c)
