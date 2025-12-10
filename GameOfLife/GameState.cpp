@@ -213,11 +213,15 @@ void GameState::test(std::string name) {
         std::cout << "Generation: " << generation << std::endl;
         this->next_generation();
         generation++;
-        if (generation > 100 && generation % 10 == 0)
+        if (generation >= 100 && generation % 10 == 0)
         {
 			const auto avg = calculate_avg_time_delta();
             file << generation << "," << time_delta[generation % time_delta.size()] << "," << avg << std::endl;
         }
     }
     file.close();
+    this->register_at_renderer();
+    this->render_board();
+	path = std::format("{}{}x{}.ppm", dir, this->board.size(), this->board[0].size());
+    render.save_frame(path, this->board.size(), this->board[0].size());
 }

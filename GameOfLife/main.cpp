@@ -20,7 +20,6 @@ int main(int argc, char** argv) {
 		multiply++;
 	}
 
-	//game.register_at_renderer();
 	//render.start();
     return 0;
 }

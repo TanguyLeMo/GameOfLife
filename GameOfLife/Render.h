@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <GL/glut.h>
 #include <functional>
-#include <cstdint>
+#include <string>
 
 class Render {
 public:
@@ -16,6 +16,7 @@ public:
 	void myregister(int height, int width, int cellPixel, int refreshMs, std::function<void()> draw_cb, std::function<void()> update_cb);
 	void start();
 	void stop();
+	void save_frame(const std::string filename, int32_t height, int32_t width);
 
 private:
 	std::uint32_t height;
@@ -28,4 +29,6 @@ private:
 
 	static Render* s_instance;
 	int window_id;
+
+	void PPMWriter(const unsigned char* in, const std::string& name, int height, int width);
 };
