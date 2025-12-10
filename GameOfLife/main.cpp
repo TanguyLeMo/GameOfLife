@@ -12,14 +12,12 @@ int main(int argc, char** argv) {
 	constexpr std::int32_t alive_prob = 30;
 
     Render render(&argc, argv);
-	std::uint32_t multiply = 1;
+	std::uint32_t multiply = 4;
 	while (multiply < 32)
 	{
 		GameState game(height*multiply, width*multiply, pixel_size, refresh_rate, alive_prob, false, render, GameState::SEED::random);
 		game.test("testSerial");
 		multiply++;
 	}
-
-	//render.start();
     return 0;
 }

@@ -32,6 +32,7 @@ private:
     void clear_screen() const;
     void produce_lage_spaceship(std::vector<std::vector<bool>> &board, int pos_x, int pos_y);
 	int calculate_avg_time_delta() const;
+    void PPMWriter(std::vector<std::vector<bool>> in, const std::string& name, int height, int width);
 
 public:
     void render_board();
@@ -40,4 +41,5 @@ public:
     void register_at_renderer();
     void print_board() const;
     void test(std::string name);
+    void save_frame(const std::string filename, int32_t height, int32_t width);
 };

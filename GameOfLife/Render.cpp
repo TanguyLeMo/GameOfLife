@@ -44,7 +44,13 @@ void Render::start()
     glutMainLoop();
 }
 
-void Render::stop() {}
+void Render::stop()
+{
+    glutHideWindow();
+    glFinish();
+    glutDestroyWindow(window_id);
+    window_id = 0;
+}
 
 void Render::set_pixel(const GLint x,const GLint y)
 {
@@ -94,42 +100,4 @@ void Render::timer(const int value)
     }
     glutPostRedisplay();
     glutTimerFunc(s_instance->refresh_ms, Render::timer, 0);
-}
-
-void Render::PPMWriter(const unsigned char* in, const std::string& name, int height, int width)
-{
-    std::ofstream file(name, std::ios::out | std::ios::binary);
-    if (!file) return;
-    file << "P6\n" << width << " " << height << "\n255\n";
-
-    const std::size_t w = static_cast<std::size_t>(width);
-    const std::size_t h = static_cast<std::size_t>(height);
-    const std::size_t pixels = w * h;
-
-    unsigned char color[3];
-    for (std::size_t i = 0; i < pixels; ++i) {
-        const unsigned char r = in[i * 3 + 0];
-        const unsigned char g = in[i * 3 + 1];
-        const unsigned char b = in[i * 3 + 2];
-        const float lum = 0.299f * r + 0.587f * g + 0.114f * b;
-        const unsigned char v = (lum > 127.5f) ? 255u : 0u; // white or black
-        color[0] = v;
-        color[1] = v;
-        color[2] = v;
-        file.write(reinterpret_cast<const char*>(color), 3);
-    }
-
-    file.close();
-}
-
-void Render::save_frame(const std::string filename, int32_t height, int32_t width)
-{
-    const std::size_t w = static_cast<std::size_t>(width);
-    const std::size_t h = static_cast<std::size_t>(height);
-    std::vector<unsigned char> image(w * h * 3);
-
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
-
-    PPMWriter(image.data(), filename, height, width);
 }

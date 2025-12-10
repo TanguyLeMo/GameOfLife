@@ -83,7 +83,6 @@ void GameState::initialize_board(const std::int32_t rows,const std::int32_t cols
                     board[r][c] = (dist(gen) < alive_prob);
                 }
             }
-        
     }
     else if (Seed == GameState::SEED::large_spaceship)
     {
@@ -220,8 +219,43 @@ void GameState::test(std::string name) {
         }
     }
     file.close();
-    this->register_at_renderer();
-    this->render_board();
 	path = std::format("{}{}x{}.ppm", dir, this->board.size(), this->board[0].size());
-    render.save_frame(path, this->board.size(), this->board[0].size());
+    this->save_frame(path, this->board.size(), this->board[0].size());
+}
+
+void GameState::PPMWriter(std::vector<std::vector<bool>> in, const std::string& name, int height, int width)
+{
+    std::ofstream file(name, std::ios::out | std::ios::binary);
+    if (!file) return;
+    file << "P6\n" << width << " " << height << "\n255\n";
+
+    unsigned char color[3];
+    for (std::size_t i = 0; i < height; ++i) {
+        for (std::size_t j = 0; j < width; ++j) {
+            if (in[i][j]) {
+                color[0] = 255; // R
+                color[1] = 255; // G
+                color[2] = 255; // B
+            } else {
+                color[0] = 0;   // R
+                color[1] = 0;   // G
+                color[2] = 0;   // B
+            }
+            file.write(reinterpret_cast<const char*>(color), 3);
+		}
+    }
+
+    file.close();
+}
+
+void GameState::save_frame(const std::string filename, int32_t height, int32_t width)
+{
+    const std::size_t w = static_cast<std::size_t>(width);
+    const std::size_t h = static_cast<std::size_t>(height);
+    std::vector<unsigned char> image(w * h * 3);
+
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
+
+    PPMWriter(board, filename, height, width);
 }
