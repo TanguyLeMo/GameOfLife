@@ -31,6 +31,7 @@ private:
     void initialize_board(std::int32_t rows, std::int32_t cols, std::int32_t alive_prob);
     void clear_screen() const;
     void produce_lage_spaceship(std::vector<std::vector<bool>> &board, int pos_x, int pos_y);
+	int calculate_avg_time_delta() const;
 
 public:
     void render_board();
@@ -38,4 +39,5 @@ public:
     GameState(int rows, int cols, int pixel_size, int refresh_rate, int aliveProb, bool circular, Render& render, GameState::SEED seed);
     void register_at_renderer();
     void print_board() const;
+    void test(std::string name);
 };

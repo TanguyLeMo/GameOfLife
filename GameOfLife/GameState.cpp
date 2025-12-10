@@ -6,6 +6,9 @@
 #include <chrono>
 #include <numeric>
 #include <random>
+#include <fstream>
+#include <filesystem>
+#include <format>
 
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
@@ -172,14 +175,7 @@ void GameState::next_generation() {
         const auto current_generation_index = generation % time_delta.size();
         time_delta[current_generation_index] = duration;
     }
-    const auto total =
-        std::accumulate(
-            time_delta.begin(),
-            time_delta.end(),
-            TIME_DELTA_DURATION_TYPE::zero(),
-            [](auto a, auto b) { return a + b; }
-        );
-	const auto avg = total / time_delta.size();
+	const auto avg = calculate_avg_time_delta();
 	std::cout << "Average time: " << avg <<  std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
@@ -189,4 +185,39 @@ void GameState::next_generation() {
         }
     }
     board = newBoard;
+}
+
+int GameState::calculate_avg_time_delta() const {
+    if (time_delta.empty()) return 0;
+    const auto total =
+        std::accumulate(
+            time_delta.begin(),
+            time_delta.end(),
+            TIME_DELTA_DURATION_TYPE::zero(),
+            [](auto a, auto b) { return a + b; }
+        );
+    const auto avg = total / time_delta.size();
+    return static_cast<int>(avg.count());
+}
+
+void GameState::test(std::string name) {
+    std::ofstream file;
+    std::string dir = std::format("../../../testData/{}/", name);
+    std::filesystem::create_directories(dir);
+    std::string path = std::format("{}{}x{}.csv",dir, this->board.size(), this->board[0].size());
+    std::cout << "path: " << path << std::endl;
+    file.open(path);
+	file << "Generation, Aktuell, Mittelwert" << std::endl;
+    uint32_t generation = 0;
+    while (generation < 200) {
+        std::cout << "Generation: " << generation << std::endl;
+        this->next_generation();
+        generation++;
+        if (generation > 100 && generation % 10 == 0)
+        {
+			const auto avg = calculate_avg_time_delta();
+            file << generation << "," << time_delta[generation % time_delta.size()] << "," << avg << std::endl;
+        }
+    }
+    file.close();
 }
