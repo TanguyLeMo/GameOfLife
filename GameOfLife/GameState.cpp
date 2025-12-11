@@ -12,130 +12,152 @@
 #include <format>
 #include <mpi.h>
 
-int GameState::count_live_neighbors(const int row,const int col) const {
-    int liveCount = 0;
-    const std::size_t rows = board.size();
-    const std::size_t cols = board[0].size();
+// int GameState::count_live_neighbors(const int row, const int col) const
+// {
+//     int liveCount = 0;
+//     const std::size_t rows = board.size();
+//     const std::size_t cols = board[0].size();
 
-    for (int r = row - 1; r <= row + 1; ++r) {
-        for (int c = col - 1; c <= col + 1; ++c) {
-            if (r >= 0 && r < rows && c >= 0 && c < cols && !(r == row && c == col)) {
-                liveCount += board[r][c] ? 1 : 0;
-            }
-        }
-    }
-    return liveCount;
-}
+//     for (int r = row - 1; r <= row + 1; ++r)
+//     {
+//         for (int c = col - 1; c <= col + 1; ++c)
+//         {
+//             if (r >= 0 && r < rows && c >= 0 && c < cols && !(r == row && c == col))
+//             {
+//                 liveCount += board[r][c] ? 1 : 0;
+//             }
+//         }
+//     }
+//     return liveCount;
+// }
 
-int GameState::count_live_neighbors_circular(const int row,const int col) const {
-    int liveCount = 0;
-    const std::size_t rows = board.size();
-    const std::size_t cols = board[0].size();
+// int GameState::count_live_neighbors_circular(const int row, const int col) const
+// {
+//     int liveCount = 0;
+//     const std::size_t rows = board.size();
+//     const std::size_t cols = board[0].size();
 
-    for (int dr = -1; dr <= 1; ++dr) {
-        for (int dc = -1; dc <= 1; ++dc) {
+//     for (int dr = -1; dr <= 1; ++dr)
+//     {
+//         for (int dc = -1; dc <= 1; ++dc)
+//         {
 
-            // skip self
-            if (dr == 0 && dc == 0) continue;
+//             // skip self
+//             if (dr == 0 && dc == 0)
+//                 continue;
 
-            const std::size_t r = (row + dr + rows) % rows;
-            const std::size_t c = (col + dc + cols) % cols;
+//             const std::size_t r = (row + dr + rows) % rows;
+//             const std::size_t c = (col + dc + cols) % cols;
 
-            liveCount += board[r][c] ? 1 : 0;
-        }
-    }
-    return liveCount;
-}
+//             liveCount += board[r][c] ? 1 : 0;
+//         }
+//     }
+//     return liveCount;
+// }
 
-void GameState::clear_screen() const {
+void GameState::clear_screen() const
+{
     const std::size_t rows = board.size();
     for (int i = 0; i < rows; ++i)
         std::cout << std::endl;
 }
 
-void GameState::produce_lage_spaceship(std::vector<std::vector<bool>> &n_board,const int pos_h,const int pos_w) {
-	n_board[pos_h][pos_w + 2] = true;
-	n_board[pos_h][pos_w + 3] = true;
-	n_board[pos_h - 1][pos_w] = true;
-	n_board[pos_h - 3][pos_w] = true;
-	n_board[pos_h - 4][pos_w + 1] = true;
-	n_board[pos_h - 4][pos_w + 2] = true;
-	n_board[pos_h - 4][pos_w + 3] = true;
-	n_board[pos_h - 4][pos_w + 4] = true;
-	n_board[pos_h - 4][pos_w + 5] = true;
-	n_board[pos_h - 4][pos_w + 6] = true;
+void GameState::produce_large_spaceship(std::vector<std::vector<int32_t>> &n_board, const int pos_h, const int pos_w)
+{
+    n_board[pos_h][pos_w + 2] = true;
+    n_board[pos_h][pos_w + 3] = true;
+    n_board[pos_h - 1][pos_w] = true;
+    n_board[pos_h - 3][pos_w] = true;
+    n_board[pos_h - 4][pos_w + 1] = true;
+    n_board[pos_h - 4][pos_w + 2] = true;
+    n_board[pos_h - 4][pos_w + 3] = true;
+    n_board[pos_h - 4][pos_w + 4] = true;
+    n_board[pos_h - 4][pos_w + 5] = true;
+    n_board[pos_h - 4][pos_w + 6] = true;
     n_board[pos_h - 3][pos_w + 6] = true;
     n_board[pos_h - 2][pos_w + 6] = true;
     n_board[pos_h - 1][pos_w + 5] = true;
 }
 
-void GameState::initialize_board(const std::int32_t rows,const std::int32_t cols,const std::int32_t alive_prob) {
-    board.resize(rows, std::vector<bool>(cols, false));
+void GameState::initialize_board(const std::int32_t rows, const std::int32_t cols, const std::int32_t alive_prob)
+{
+    board.resize(rows, std::vector<int32_t>(cols, 0));
     if (Seed == GameState::SEED::random)
     {
 #pragma omp parallel for collapse(2)
-            for (std::int32_t r = 0; r < rows; ++r)
+        for (std::int32_t r = 0; r < rows; ++r)
+        {
+            for (std::int32_t c = 0; c < cols; ++c)
             {
-                for (std::int32_t c = 0; c < cols; ++c)
-                {
-                    std::random_device rd;
-                    const unsigned int tid = omp_get_thread_num();
-                    const unsigned int seed = rd() ^ tid;
-                    std::mt19937 gen(seed);
-                    std::uniform_int_distribution<std::uint32_t> dist(0, 99);
-                    board[r][c] = (dist(gen) < alive_prob);
-                }
+                std::random_device rd;
+                const unsigned int tid = omp_get_thread_num();
+                const unsigned int seed = rd() ^ tid;
+                std::mt19937 gen(seed);
+                std::uniform_int_distribution<std::uint32_t> dist(0, 99);
+                board[r][c] = (dist(gen) < alive_prob);
             }
+        }
     }
     else if (Seed == GameState::SEED::large_spaceship)
     {
 #pragma omp parallel for collapse(2)
-        for (int r = 0; r < rows; ++r) {
-            for (int c = 0; c < cols; ++c) {
-                board[r][c] = false;
+        for (int r = 0; r < rows; ++r)
+        {
+            for (int c = 0; c < cols; ++c)
+            {
+                board[r][c] = 0;
             }
         }
         for (int i = 10; i < rows; i = i + 10)
         {
-			produce_lage_spaceship(board, i, 5);
+            produce_large_spaceship(board, i, 5);
         }
     }
 }
 
-GameState::GameState(const int rows,const int cols, const int pixel_size, const int refresh_rate, const int aliveProb,const bool circular, Render& render, const SEED seed)
-	: circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
+GameState::GameState(const int rows, const int cols, const int pixel_size, const int refresh_rate, const int aliveProb, const bool circular, Render &render, const SEED seed)
+    : circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
     time_delta.reserve(TIME_DELTA_SIZE);
     initialize_board(rows, cols, aliveProb);
 }
 
-void GameState::register_at_renderer() {
-	this->render.myregister(
+void GameState::register_at_renderer()
+{
+    this->render.myregister(
         this->board.size(),
         this->board[0].size(),
         this->pixel_size,
         this->refresh_rate,
-        [this]() {this->render_board(); },
-        [this]() {this->next_generation(); }
-    );
+        [this]()
+        { this->render_board(); },
+        [this]()
+        { this->next_generation(); });
 }
 
-void GameState::print_board() const {
+void GameState::print_board() const
+{
     clear_screen();
-    for (const auto& row : board) {
-        for (const bool &cell : row) {
+    for (const auto &row : board)
+    {
+        for (const bool &cell : row)
+        {
             std::cout << ' ' << (cell ? 'O' : ' ') << ' ';
         }
         std::cout << std::endl;
     }
 }
 
-void GameState::render_board() {
+void GameState::render_board()
+{
     const std::uint32_t rows = board.size();
     const std::uint32_t cols = board[0].size();
-    for (int r = 0; r < rows; ++r) {
-        for (int c = 0; c < cols; ++c) {
-            if (board[r][c]) {
+    for (int r = 0; r < rows; ++r)
+    {
+        for (int c = 0; c < cols; ++c)
+        {
+            if (board[r][c])
+            {
                 render.set_pixel(c, r);
             }
             else
@@ -146,117 +168,202 @@ void GameState::render_board() {
     }
 }
 
-void GameState::next_generation() {
-    int rank = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-    if (rank == 0)
+void GameState::next_generation()
+{
+    generation++;
+    const int32_t rows = board.size();
+    const int32_t cols = board[0].size();
+    std::vector<std::vector<int>> newBoard = board;
+    const auto start = std::chrono::system_clock::now();
+    int32_t num_procs;
+    MPI_Comm_size(MPI_COMM_WORLD, &num_procs);
+    int32_t chunk_height = (rows + 2 * num_procs) / num_procs;
+    int32_t chunk_width = (cols + 2 * num_procs) / num_procs;
+    int32_t dim[2] = {chunk_height, chunk_width};
+#pragma omp parallel for num_threads(num_procs)
+    for (int32_t proc = 0; proc < num_procs; ++proc)
     {
-		std::cout << "Main process rank: " << rank << std::endl;
-	    generation++;
-        std::vector<std::vector<bool>> newBoard = board;
-        const auto rows = board.size();
-        const auto cols = board[0].size();
-        const auto start = std::chrono::system_clock::now();
-#pragma omp parallel for collapse(2)
-        for (int r = 0; r < rows; ++r)
+        int32_t start_row = proc * chunk_height - 1;
+        int32_t end_row = std::min(start_row + chunk_height + 1, rows);
+        int32_t start_col = proc * chunk_width - 1;
+        int32_t end_col = std::min(start_col + chunk_width + 1, cols);
+        int32_t **board_snipped;
+        board_snipped = (int32_t **)malloc((end_row - start_row) * (end_col - start_col) * sizeof(int32_t *));
+        for (uint32_t r = start_row; r < end_row; ++r)
+        {
+            for (uint32_t c = start_col; c < end_col; ++c)
             {
-            for (int c = 0; c < cols; ++c)
+                int32_t snipped_idh = r - start_row;
+                int32_t snipped_idw = c - start_col;
+                int32_t board_idh = r - start_row;
+                int32_t board_idw = c - start_col;
+                if (start_row == -1)
                 {
-                const int liveNeighbors = circular ? count_live_neighbors_circular(r, c) : count_live_neighbors(r, c);
-                if (board[r][c])
+                    snipped_idh++;
+                }
+                if (start_col == -1)
                 {
-                    newBoard[r][c] = (liveNeighbors == 2 || liveNeighbors == 3);
+                    snipped_idw++;
+                }
+                if (circular)
+                {
+                    if (board_idh == -1)
+                    {
+                        board_idh = rows - 1;
+                    }
+                    if (board_idw == -1)
+                    {
+                        board_idw = cols - 1;
+                    }
+                    if (board_idh == rows)
+                    {
+                        board_idh = 0;
+                    }
+                    if (board_idw == cols)
+                    {
+                        board_idw = 0;
+                    }
+                    board_snipped[snipped_idh][snipped_idw] = board[board_idh][board_idw];
                 }
                 else
                 {
-                    newBoard[r][c] = (liveNeighbors == 3);
+                    if (r < 0 || r >= rows || c < 0 || c >= cols)
+                    {
+                        board_snipped[snipped_idh][snipped_idw] = 0;
+                    }
+                    else
+                    {
+                        board_snipped[snipped_idh][snipped_idw] = board[board_idh][board_idw];
+                    }
                 }
             }
         }
-	    const auto end = std::chrono::system_clock::now();
-        const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
-        if (time_delta.size() < TIME_DELTA_SIZE)
+        if (proc == 0)
         {
-            time_delta.push_back(duration);
+            int32_t **new_board_snipped = (int32_t **)malloc((end_row - start_row) * (end_col - start_col) * sizeof(int32_t *));
+            calculate_snipped(new_board_snipped, board_snipped, end_row - start_row, end_col - start_col);
+            for (uint32_t r = start_row; r < end_row; ++r)
+            {
+                for (uint32_t c = start_col; c < end_col; ++c)
+                {
+                    newBoard[r][c] = new_board_snipped[r - start_row][c - start_col];
+                }
+            }
         }
         else
         {
-            const auto current_generation_index = generation % time_delta.size();
-            time_delta[current_generation_index] = duration;
+            MPI_Send(dim, 2, MPI_INT, proc, 0, MPI_COMM_WORLD);
+            MPI_Send(board_snipped, (end_row - start_row) * (end_col - start_col), MPI_INT, proc, 0, MPI_COMM_WORLD);
         }
-	    const auto avg = calculate_avg_time_delta();
-	    std::cout << "Average time: " << avg <<  std::endl;
-        if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
+    }
+#pragma omp parallel for num_threads(num_procs)
+    for (int32_t proc = 1; proc < num_procs; ++proc)
+    {
+        int32_t start_row = proc * chunk_height;
+        int32_t end_row = std::min(start_row + chunk_height, rows);
+        int32_t start_col = proc * chunk_width;
+        int32_t end_col = std::min(start_col + chunk_width, cols);
+        int32_t **new_board_snipped = (int32_t **)malloc((end_row - start_row) * (end_col - start_col) * sizeof(int32_t *));
+        MPI_Recv(new_board_snipped, (end_row - start_row) * (end_col - start_col), MPI_INT, proc, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        for (uint32_t r = start_row; r < end_row; ++r)
         {
-            for (int i = 10; i < rows; i = i + 10)
+            for (uint32_t c = start_col; c < end_col; ++c)
             {
-                produce_lage_spaceship(newBoard, i, 5);
+                newBoard[r][c] = new_board_snipped[r - start_row][c - start_col];
             }
         }
-        board = newBoard;
+    }
+    const auto end = std::chrono::system_clock::now();
+    const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
+    if (time_delta.size() < TIME_DELTA_SIZE)
+    {
+        time_delta.push_back(duration);
     }
     else
     {
-		std::cout << "Worker process: " << rank << std::endl;
+        const auto current_generation_index = generation % time_delta.size();
+        time_delta[current_generation_index] = duration;
     }
+    const auto avg = calculate_avg_time_delta();
+    std::cout << "Average time: " << avg << std::endl;
+    if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
+    {
+        for (int i = 10; i < rows; i = i + 10)
+        {
+            produce_large_spaceship(newBoard, i, 5);
+        }
+    }
+    board = newBoard;
 }
 
-int GameState::calculate_avg_time_delta() const {
-    if (time_delta.empty()) return 0;
+int GameState::calculate_avg_time_delta() const
+{
+    if (time_delta.empty())
+        return 0;
     const auto total =
         std::accumulate(
             time_delta.begin(),
             time_delta.end(),
             TIME_DELTA_DURATION_TYPE::zero(),
-            [](auto a, auto b) { return a + b; }
-        );
+            [](auto a, auto b)
+            { return a + b; });
     const auto avg = total / time_delta.size();
     return static_cast<int>(avg.count());
 }
 
-void GameState::test(std::string name) {
+void GameState::test(std::string name)
+{
     std::ofstream file;
     std::string dir = std::format("../../../testData/{}/", name);
     std::filesystem::create_directories(dir);
-    std::string path = std::format("{}{}x{}.csv",dir, this->board.size(), this->board[0].size());
+    std::string path = std::format("{}{}x{}.csv", dir, this->board.size(), this->board[0].size());
     std::cout << "path: " << path << std::endl;
     file.open(path);
-	file << "Generation, Aktuell, Mittelwert" << std::endl;
+    file << "Generation, Aktuell, Mittelwert" << std::endl;
     uint32_t generation = 0;
-    while (generation < 200) {
+    while (generation < 200)
+    {
         std::cout << "Generation: " << generation << std::endl;
         this->next_generation();
         generation++;
         if (generation >= 100 && generation % 10 == 0)
         {
-			const auto avg = calculate_avg_time_delta();
+            const auto avg = calculate_avg_time_delta();
             file << generation << "," << time_delta[generation % time_delta.size()] << "," << avg << std::endl;
         }
     }
     file.close();
-	path = std::format("{}{}x{}.ppm", dir, this->board.size(), this->board[0].size());
+    path = std::format("{}{}x{}.ppm", dir, this->board.size(), this->board[0].size());
     this->save_frame(path, this->board.size(), this->board[0].size());
 }
 
-void GameState::PPMWriter(std::vector<std::vector<bool>> in, const std::string& name, int height, int width)
+void GameState::PPMWriter(std::vector<std::vector<int32_t>> in, const std::string &name, int height, int width)
 {
     std::ofstream file(name, std::ios::out | std::ios::binary);
-    if (!file) return;
-    file << "P6\n" << width << " " << height << "\n255\n";
+    if (!file)
+        return;
+    file << "P6\n"
+         << width << " " << height << "\n255\n";
 
     unsigned char color[3];
-    for (std::size_t i = 0; i < height; ++i) {
-        for (std::size_t j = 0; j < width; ++j) {
-            if (in[i][j]) {
+    for (std::size_t i = 0; i < height; ++i)
+    {
+        for (std::size_t j = 0; j < width; ++j)
+        {
+            if (in[i][j])
+            {
                 color[0] = 255; // R
                 color[1] = 255; // G
                 color[2] = 255; // B
-            } else {
-                color[0] = 0;   // R
-                color[1] = 0;   // G
-                color[2] = 0;   // B
             }
-            file.write(reinterpret_cast<const char*>(color), 3);
-		}
+            else
+            {
+                color[0] = 0; // R
+                color[1] = 0; // G
+                color[2] = 0; // B
+            }
+            file.write(reinterpret_cast<const char *>(color), 3);
+        }
     }
 
     file.close();
@@ -272,4 +379,41 @@ void GameState::save_frame(const std::string filename, int32_t height, int32_t w
     glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
 
     PPMWriter(board, filename, height, width);
+}
+
+static int count_live_neighbors_worker(int **board, const int row, const int col)
+{
+    int live_count = 0;
+
+    for (int r = row - 1; r <= row + 1; ++r)
+    {
+        for (int c = col - 1; c <= col + 1; ++c)
+        {
+            if (r != row || c != col)
+            {
+                live_count += board[r][c] ? 1 : 0;
+            }
+        }
+    }
+    return live_count;
+}
+
+void GameState::calculate_snipped(int **out, int **board_snipped, int rows, int cols)
+{
+    std::cout << "Received board snipped:" << std::endl;
+    for (int r = 1; r < rows - 1; ++r)
+    {
+        for (int c = 1; c < cols - 1; ++c)
+        {
+            const int live_neighbors = count_live_neighbors_worker(board_snipped, r, c);
+            if (board_snipped[r][c])
+            {
+                out[r - 1][c - 1] = (live_neighbors == 2 || live_neighbors == 3);
+            }
+            else
+            {
+                out[r - 1][c - 1] = (live_neighbors == 3);
+            }
+        }
+    }
 }

@@ -9,14 +9,19 @@
 class GameState
 {
 public:
-    enum class Mode { conway, runners };
-    enum SEED {
+    enum class Mode
+    {
+        conway,
+        runners
+    };
+    enum SEED
+    {
         random,
         large_spaceship,
     };
 
 private:
-    std::vector<std::vector<bool>> board;
+    std::vector<std::vector<int32_t>> board;
     bool circular;
     Render &render;
     Mode mode;
@@ -26,20 +31,21 @@ private:
     int pixel_size;
     int refresh_rate;
 
-    int count_live_neighbors(int row, int col) const;
-    int count_live_neighbors_circular(int row, int col) const;
+    // int count_live_neighbors(int row, int col) const;
+    // int count_live_neighbors_circular(int row, int col) const;
     void initialize_board(std::int32_t rows, std::int32_t cols, std::int32_t alive_prob);
     void clear_screen() const;
-    void produce_lage_spaceship(std::vector<std::vector<bool>> &board, int pos_x, int pos_y);
-	int calculate_avg_time_delta() const;
-    void PPMWriter(std::vector<std::vector<bool>> in, const std::string& name, int height, int width);
+    void produce_large_spaceship(std::vector<std::vector<int32_t>> &board, int pos_x, int pos_y);
+    int calculate_avg_time_delta() const;
+    void PPMWriter(std::vector<std::vector<int32_t>> in, const std::string &name, int height, int width);
 
 public:
     void render_board();
     void next_generation();
-    GameState(int rows, int cols, int pixel_size, int refresh_rate, int aliveProb, bool circular, Render& render, GameState::SEED seed);
+    GameState(int rows, int cols, int pixel_size, int refresh_rate, int aliveProb, bool circular, Render &render, GameState::SEED seed);
     void register_at_renderer();
     void print_board() const;
     void test(std::string name);
     void save_frame(const std::string filename, int32_t height, int32_t width);
+    static void calculate_snipped(int **out, int **board_snipped, int rows, int cols);
 };
