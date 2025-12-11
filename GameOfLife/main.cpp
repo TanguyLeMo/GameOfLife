@@ -7,19 +7,25 @@
 #include <GL/glut.h>
 #include <mpi.h>
 
-int main(int argc, char **argv)
-{
+int main(int argc, char** argv) {
 	callMPI(MPI_Init(&argc, &argv));
 	int rank;
 	callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 	if (rank == 0)
 	{
 		std::cout << "Master process is running." << std::endl;
+		// Define simulation parameters
+		// number of rows
 		constexpr std::int32_t height = 512;
+		// number of columns
 		constexpr std::int32_t width = 1028;
+		// size of each cell in pixels
 		constexpr std::int32_t pixel_size = 1;
+		// refresh rate in milliseconds
 		constexpr std::int32_t refresh_rate = 5000;
+		// probability of a cell being alive at start (0-100)
 		constexpr std::int32_t alive_prob = 30;
+		// scaling factor for window size
 		std::uint32_t multiply = 1;
 
 		Render render(&argc, argv);
