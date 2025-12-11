@@ -31,8 +31,8 @@ private:
     void initialize_board(std::int32_t rows, std::int32_t cols, std::int32_t alive_prob);
     void clear_screen() const;
     void produce_lage_spaceship(std::vector<std::vector<bool>> &board, int pos_x, int pos_y);
-	int calculate_avg_time_delta() const;
-    void PPMWriter(std::vector<std::vector<bool>> in, const std::string& name, int height, int width);
+    TIME_DELTA_DURATION_TYPE calculate_avg_time_delta() const;
+    void PPM_writer(std::vector<std::vector<bool>> in, const std::string& name, int height, int width);
 
 public:
     void render_board();
@@ -40,6 +40,6 @@ public:
     GameState(int rows, int cols, int pixel_size, int refresh_rate, int aliveProb, bool circular, Render& render, GameState::SEED seed);
     void register_at_renderer();
     void print_board() const;
-    void test(std::string name);
+    void test_modus(std::string name);
     void save_frame(const std::string filename, int32_t height, int32_t width);
 };
