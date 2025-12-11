@@ -28,7 +28,7 @@ add_executable(GameOfLife
         main.cpp
         GameState.cpp
         Render.cpp
-)
+ "mpi_func.h")
 
 target_include_directories(GameOfLife
         PRIVATE

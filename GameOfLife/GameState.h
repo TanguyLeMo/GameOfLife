@@ -47,5 +47,5 @@ public:
     void print_board() const;
     void test(std::string name);
     void save_frame(const std::string filename, int32_t height, int32_t width);
-    static void calculate_snipped(int **out, int **board_snipped, int rows, int cols);
+    static void calculate_snipped(int *out, int *board_snipped, int rows, int cols);
 };
