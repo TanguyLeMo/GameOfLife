@@ -190,8 +190,8 @@ void GameState::next_generation() {
     board = newBoard;
 }
 
-int GameState::calculate_avg_time_delta() const {
-    if (time_delta.empty()) return 0;
+TIME_DELTA_DURATION_TYPE GameState::calculate_avg_time_delta() const {
+    if (time_delta.empty()) return TIME_DELTA_DURATION_TYPE::zero();
     const auto total =
         std::accumulate(
             time_delta.begin(),
@@ -200,10 +200,10 @@ int GameState::calculate_avg_time_delta() const {
             [](auto a, auto b) { return a + b; }
         );
     const auto avg = total / time_delta.size();
-    return static_cast<int>(avg.count());
+    return avg;
 }
 
-void GameState::test(std::string name) {
+void GameState::test_modus(std::string name) {
     std::ofstream file;
     std::string dir = std::format("../../../testData/{}/", name);
     std::filesystem::create_directories(dir);
@@ -227,13 +227,17 @@ void GameState::test(std::string name) {
     this->save_frame(path, this->board.size(), this->board[0].size());
 }
 
-void GameState::PPMWriter(std::vector<std::vector<bool>> in, const std::string& name, int height, int width)
+/// @param in the board to save
+/// @param name realtive paht and name of the file
+/// @param height dimension height
+/// @param width dimension width
+void GameState::PPM_writer(std::vector<std::vector<bool>> in, const std::string& name, int height, int width)
 {
     std::ofstream file(name, std::ios::out | std::ios::binary);
     if (!file) return;
     file << "P6\n" << width << " " << height << "\n255\n";
 
-    unsigned char color[3];
+    std::uint8_t color[3];
     for (std::size_t i = 0; i < height; ++i) {
         for (std::size_t j = 0; j < width; ++j) {
             if (in[i][j]) {
@@ -252,6 +256,9 @@ void GameState::PPMWriter(std::vector<std::vector<bool>> in, const std::string& 
     file.close();
 }
 
+/// @param filename realtive paht and name of the file
+/// @param height dimension height
+/// @param width dimension width
 void GameState::save_frame(const std::string filename, int32_t height, int32_t width)
 {
     const std::size_t w = static_cast<std::size_t>(width);
@@ -261,5 +268,5 @@ void GameState::save_frame(const std::string filename, int32_t height, int32_t w
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
 
-    PPMWriter(board, filename, height, width);
+    PPM_writer(board, filename, height, width);
 }
