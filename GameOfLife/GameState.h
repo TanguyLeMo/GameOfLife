@@ -36,7 +36,7 @@ private:
     void initialize_board(std::int32_t rows, std::int32_t cols, std::int32_t alive_prob);
     void clear_screen() const;
     void produce_large_spaceship(std::vector<std::vector<int32_t>> &board, int pos_x, int pos_y);
-    int calculate_avg_time_delta() const;
+    TIME_DELTA_DURATION_TYPE calculate_avg_time_delta() const;
     void PPMWriter(std::vector<std::vector<int32_t>> in, const std::string &name, int height, int width);
 
 public:
