@@ -44,8 +44,13 @@ if(ENABLE_OPENMP)
                 /opt/homebrew/opt/libomp/lib
                 /usr/local/opt/libomp/lib
         )
-        if(LIBOMP)
+        find_path(LIBOMP_INCLUDE NAMES omp.h PATHS
+            /opt/homebrew/opt/libomp/include
+            /usr/local/opt/libomp/include
+        )
+        if(LIBOMP AND LIBOMP_INCLUDE)
             target_compile_options(GameOfLife PRIVATE -Xpreprocessor -fopenmp)
+            target_include_directories(GameOfLife PRIVATE ${LIBOMP_INCLUDE})
             target_link_libraries(GameOfLife PRIVATE ${LIBOMP})
             target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
         else()
