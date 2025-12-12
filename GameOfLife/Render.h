@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <GL/glut.h>
 #include <functional>
-#include <cstdint>
+#include <string>
 
 class Render {
 public:

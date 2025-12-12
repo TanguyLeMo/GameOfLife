@@ -5,6 +5,8 @@
 #include <chrono>
 #include <iostream>
 #include <cstdlib>
+#include <fstream>
+#include <vector>
 
 Render* Render::s_instance = nullptr;
 
@@ -42,7 +44,13 @@ void Render::start()
     glutMainLoop();
 }
 
-void Render::stop() {}
+void Render::stop()
+{
+    glutHideWindow();
+    glFinish();
+    glutDestroyWindow(window_id);
+    window_id = 0;
+}
 
 void Render::set_pixel(const GLint x,const GLint y)
 {

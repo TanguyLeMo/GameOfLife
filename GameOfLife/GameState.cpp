@@ -5,8 +5,11 @@
 #include <cstdlib>
 #include <chrono>
 #include <numeric>
-#include <omp.h>
 #include <random>
+#include <omp.h>
+#include <fstream>
+#include <filesystem>
+#include <format>
 
 int GameState::count_live_neighbors(const int row,const int col) const {
     int liveCount = 0;
@@ -69,7 +72,7 @@ void GameState::initialize_board(const std::int32_t rows,const std::int32_t cols
     board.resize(rows, std::vector<bool>(cols, false));
     if (Seed == GameState::SEED::random)
     {
-            #pragma omp for collapse(2)
+#pragma omp parallel for collapse(2)
             for (std::int32_t r = 0; r < rows; ++r)
             {
                 for (std::int32_t c = 0; c < cols; ++c)
@@ -82,11 +85,10 @@ void GameState::initialize_board(const std::int32_t rows,const std::int32_t cols
                     board[r][c] = (dist(gen) < alive_prob);
                 }
             }
-        
     }
     else if (Seed == GameState::SEED::large_spaceship)
     {
-        #pragma omp parallel for collapse(2)
+#pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r) {
             for (int c = 0; c < cols; ++c) {
                 board[r][c] = false;
@@ -149,7 +151,7 @@ void GameState::next_generation() {
     const auto rows = board.size();
     const auto cols = board[0].size();
     const auto start = std::chrono::system_clock::now();
-    #pragma omp parallel for collapse(2)
+#pragma omp parallel for collapse(2)
     for (int r = 0; r < rows; ++r)
         {
         for (int c = 0; c < cols; ++c)
@@ -176,14 +178,7 @@ void GameState::next_generation() {
         const auto current_generation_index = generation % time_delta.size();
         time_delta[current_generation_index] = duration;
     }
-    const auto total =
-        std::accumulate(
-            time_delta.begin(),
-            time_delta.end(),
-            TIME_DELTA_DURATION_TYPE::zero(),
-            [](auto a, auto b) { return a + b; }
-        );
-	const auto avg = total / time_delta.size();
+	const auto avg = calculate_avg_time_delta();
 	std::cout << "Average time: " << avg <<  std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
@@ -193,4 +188,85 @@ void GameState::next_generation() {
         }
     }
     board = newBoard;
+}
+
+TIME_DELTA_DURATION_TYPE GameState::calculate_avg_time_delta() const {
+    if (time_delta.empty()) return TIME_DELTA_DURATION_TYPE::zero();
+    const auto total =
+        std::accumulate(
+            time_delta.begin(),
+            time_delta.end(),
+            TIME_DELTA_DURATION_TYPE::zero(),
+            [](auto a, auto b) { return a + b; }
+        );
+    const auto avg = total / time_delta.size();
+    return avg;
+}
+
+void GameState::test_modus(std::string name) {
+    std::ofstream file;
+    std::string dir = std::format("../../../testData/{}/", name);
+    std::filesystem::create_directories(dir);
+    std::string path = std::format("{}{}x{}.csv",dir, this->board.size(), this->board[0].size());
+    std::cout << "path: " << path << std::endl;
+    file.open(path);
+	file << "Generation, Aktuell, Mittelwert" << std::endl;
+    uint32_t generation = 0;
+    while (generation < 200) {
+        std::cout << "Generation: " << generation << std::endl;
+        this->next_generation();
+        generation++;
+        if (generation >= 100 && generation % 10 == 0)
+        {
+			const auto avg = calculate_avg_time_delta();
+            file << generation << "," << time_delta[generation % time_delta.size()] << "," << avg << std::endl;
+        }
+    }
+    file.close();
+	path = std::format("{}{}x{}.ppm", dir, this->board.size(), this->board[0].size());
+    this->save_frame(path, this->board.size(), this->board[0].size());
+}
+
+/// @param in the board to save
+/// @param name realtive paht and name of the file
+/// @param height dimension height
+/// @param width dimension width
+void GameState::PPM_writer(std::vector<std::vector<bool>> in, const std::string& name, int height, int width)
+{
+    std::ofstream file(name, std::ios::out | std::ios::binary);
+    if (!file) return;
+    file << "P6\n" << width << " " << height << "\n255\n";
+
+    std::uint8_t color[3];
+    for (std::size_t i = 0; i < height; ++i) {
+        for (std::size_t j = 0; j < width; ++j) {
+            if (in[i][j]) {
+                color[0] = 255; // R
+                color[1] = 255; // G
+                color[2] = 255; // B
+            } else {
+                color[0] = 0;   // R
+                color[1] = 0;   // G
+                color[2] = 0;   // B
+            }
+            file.write(reinterpret_cast<const char*>(color), 3);
+		}
+    }
+
+    file.close();
+}
+
+/// @param filename realtive paht and name of the file
+/// @param height dimension height
+/// @param width dimension width
+void GameState::save_frame(const std::string filename, int32_t height, int32_t width)
+{
+    const std::size_t w = static_cast<std::size_t>(width);
+    const std::size_t h = static_cast<std::size_t>(height);
+    std::vector<unsigned char> image(w * h * 3);
+
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
+
+    PPM_writer(board, filename, height, width);
 }
