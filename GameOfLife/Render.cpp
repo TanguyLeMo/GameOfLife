@@ -30,7 +30,7 @@ void Render::myregister(int height, int width, int cell_pixel, int refresh_ms, s
     glutInitWindowPosition(10, 10);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
     this ->window_id = glutCreateWindow("Game of Life");
-    glClearColor(1.0f, 1.0f, 1.0f, 0.0f);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     gluOrtho2D(0.0, (GLdouble)width, 0.0, (GLdouble)height);
@@ -72,6 +72,7 @@ void Render::clear_pixel(const GLint x,const GLint y)
 void Render::display_impl() const
 {
     glClear(GL_COLOR_BUFFER_BIT);
+    glPointSize(static_cast<GLfloat>(cell_pixel*0.8)); // scale points with pixel size
     glColor3f(1.0f, 1.0f, 1.0f);
     glBegin(GL_POINTS);
     if (draw_callback) {
