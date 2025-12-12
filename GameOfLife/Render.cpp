@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <vector>
+#define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
 
 Render* Render::s_instance = nullptr;
 
@@ -27,7 +28,7 @@ void Render::myregister(int height, int width, int cell_pixel, int refresh_ms, s
     const std::uint32_t winH = std::max(100u, height * this->cell_pixel);
     glutInitWindowSize(winW, winH);
     glutInitWindowPosition(10, 10);
-    glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
     this ->window_id = glutCreateWindow("Game of Life");
     glClearColor(1.0f, 1.0f, 1.0f, 0.0f);
     glMatrixMode(GL_PROJECTION);
@@ -54,13 +55,7 @@ void Render::stop()
 
 void Render::set_pixel(const GLint x,const GLint y)
 {
-    glColor3f(1.0f, 1.0f, 1.0f);
-    glBegin(GL_QUADS);
-    glVertex2i(x,   y);
-    glVertex2i(x+1, y);
-    glVertex2i(x+1, y+1);
-    glVertex2i(x,   y+1);
-    glEnd();
+    glVertex2i(x, y);
 }
 
 void Render::clear_pixel(const GLint x,const GLint y)
@@ -76,10 +71,14 @@ void Render::clear_pixel(const GLint x,const GLint y)
 
 void Render::display_impl() const
 {
+    glClear(GL_COLOR_BUFFER_BIT);
+    glColor3f(1.0f, 1.0f, 1.0f);
+    glBegin(GL_POINTS);
     if (draw_callback) {
         draw_callback();
     }
-    glFlush();
+    glEnd();
+    glutSwapBuffers();
 }
 
 void Render::display()
@@ -88,7 +87,7 @@ void Render::display()
     const auto begin = std::chrono::system_clock::now();
     s_instance->display_impl();
 	const auto end = std::chrono::system_clock::now();
-	std::cout << "Render time: " << (end - begin) << " seconds." << std::endl;
+	std::cout << "Render time: " << std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - begin) << std::endl;
 }
 
 void Render::timer(const int value)

@@ -22,11 +22,11 @@ int main(int argc, char** argv) {
 		// size of each cell in pixels
 		constexpr std::int32_t pixel_size = 1;
 		// refresh rate in milliseconds
-		constexpr std::int32_t refresh_rate = 5000;
+		constexpr std::int32_t refresh_rate = 50;
 		// probability of a cell being alive at start (0-100)
 		constexpr std::int32_t alive_prob = 30;
 		// scaling factor for window size
-		std::uint32_t multiply = 1;
+		std::uint32_t multiply = 8;
 
 		Render render(&argc, argv);
 		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, false, render, GameState::SEED::random);

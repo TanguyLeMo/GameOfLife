@@ -120,10 +120,6 @@ void GameState::render_board()
             {
                 render.set_pixel(c, r);
             }
-            else
-            {
-                render.clear_pixel(c, r);
-            }
         }
     }
 }
