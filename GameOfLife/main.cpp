@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
 	while (multiply < 32)
 	{
 		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, false, render, GameState::SEED::random);
-		game.test("testSerial");
+		game.test_modus("testSerial");
 		multiply++;
 	}
 	
