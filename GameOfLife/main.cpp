@@ -16,9 +16,9 @@ int main(int argc, char** argv) {
 		std::cout << "Master process is running." << std::endl;
 		// Define simulation parameters
 		// number of rows
-		constexpr std::int32_t height = 512;
+		constexpr std::int32_t height = 1080;
 		// number of columns
-		constexpr std::int32_t width = 1028;
+		constexpr std::int32_t width = 1920;
 		// size of each cell in pixels
 		constexpr std::int32_t pixel_size = 1;
 		// refresh rate in milliseconds
@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
 		// probability of a cell being alive at start (0-100)
 		constexpr std::int32_t alive_prob = 30;
 		// scaling factor for window size
-		std::uint32_t multiply = 8;
+		std::uint32_t multiply = 4;
 
 		Render render(&argc, argv);
 		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, false, render, GameState::SEED::random);

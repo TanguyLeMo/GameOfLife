@@ -146,7 +146,7 @@ void GameState::next_generation()
     const int32_t snip_rows_default = chunk_height + 2;
     const int32_t snip_cols_default = chunk_width + 2;
     int32_t dim[2] = {snip_rows_default, snip_cols_default};
-// #pragma omp parallel for num_threads(num_procs)
+#pragma omp parallel for num_threads(num_procs)
     for (int32_t proc_h = 0; proc_h < num_procs / 2; proc_h++)
     {
         for (int32_t proc_w = 0; proc_w < num_procs / 2; proc_w++)
@@ -389,7 +389,7 @@ void GameState::calculate_snipped(int *out, int *board_snipped, int rows, int co
     int rank;
     callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
     const int inner_cols = cols - 2;
-// #pragma omp parallel for collapse(2)
+#pragma omp parallel for collapse(2)
     for (int r = 1; r < rows - 1; ++r)
     {
         for (int c = 1; c < cols - 1; ++c)
