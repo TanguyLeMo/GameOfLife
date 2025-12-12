@@ -161,6 +161,7 @@ void GameState::next_generation()
             #ifdef DEBUG
             std::cout << "(" << rank << ") Snipping board for process " << proc_h*2+proc_w << " from (start_row: " << start_row << ", start_col: " << start_col << ") to (end_row: " << end_row << ", end_col: " << end_col << ")..." << std::endl;
             #endif
+#pragma omp parallel for num_threads(omp_get_max_threads()/(num_procs))
             for (int32_t r = start_row; r < end_row; ++r)
             {
                 for (int32_t c = start_col; c < end_col; ++c)
@@ -170,7 +171,7 @@ void GameState::next_generation()
                     #endif
                     const int32_t snipped_idx_row = r - start_row;
                     const int32_t snipped_idx_col = c - start_col;
-                    // Wrap using modulo for toroidal boundaries
+
                     const int32_t board_idx_row = (r % rows + rows) % rows;
                     const int32_t board_idx_col = (c % cols + cols) % cols;
                     board_snipped[snipped_idx_row * snip_cols + snipped_idx_col] = board[board_idx_row][board_idx_col];
