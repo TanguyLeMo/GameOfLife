@@ -122,6 +122,16 @@ void GameState::render_board()
             }
         }
     }
+    // std::cout << "Rendering board: " << std::endl;
+    // for (int r = 0; r < rows; ++r)
+    // {
+    //     for (int c = 0; c < cols; ++c)
+    //     {
+    //         std::cout << " " << board[r][c] << " ";
+    //     }
+    //     std::cout << std::endl;
+    // }
+
 }
 
 void GameState::next_generation()
@@ -197,6 +207,7 @@ void GameState::next_generation()
                         newBoard[start_inner_row + r][start_inner_col + c] = new_board_snipped[r * inner_cols + c];
                     }
                 }
+                free(new_board_snipped);
             }
             else
             {
@@ -212,6 +223,7 @@ void GameState::next_generation()
                 callMPI(MPI_Isend(board_snipped, snip_rows * snip_cols, MPI_INT, proc_h*2 + proc_w, 0, MPI_COMM_WORLD, &request));
                 callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
             }
+            free(board_snipped);
         }
     }
 	for (int32_t proc_h = 0; proc_h < num_procs/2; proc_h++)
@@ -244,6 +256,7 @@ void GameState::next_generation()
             #ifdef DEBUG
 			std::cout << "(" << rank << ") " << "Updated newBoard with data from worker process " << proc_h * 2 + proc_w << std::endl;
             #endif
+            free(new_board_snipped);
         }
     }
     const auto end = std::chrono::system_clock::now();

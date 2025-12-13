@@ -7,7 +7,8 @@
 #include <GL/glut.h>
 #include <mpi.h>
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv)
+{
 	callMPI(MPI_Init(&argc, &argv));
 	int rank;
 	callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
@@ -40,19 +41,19 @@ int main(int argc, char** argv) {
 			int32_t *board_snipped;
 			int32_t *new_board_snipped;
 			int *dim = new int[2];
-			#ifdef DEBUG
-			std::cout << "(" << rank <<") Worker process with rank " << rank << " is running." << std::endl;
+#ifdef DEBUG
+			std::cout << "(" << rank << ") Worker process with rank " << rank << " is running." << std::endl;
 			std::cout << "(" << rank << ") Waiting for dim data from master process..." << std::endl;
-			#endif
+#endif
 			callMPI(MPI_Recv(dim, 2, MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
 			board_snipped = (int32_t *)malloc(dim[0] * dim[1] * sizeof(int32_t));
-			new_board_snipped = (int32_t*)malloc((dim[0]-1) * (dim[1]-1) * sizeof(int32_t));
-			#ifdef DEBUG
+			new_board_snipped = (int32_t *)malloc((dim[0] - 1) * (dim[1] - 1) * sizeof(int32_t));
+#ifdef DEBUG
 			std::cout << "(" << rank << ") Received dim: " << dim[0] << " x " << dim[1] << std::endl;
 			std::cout << "(" << rank << ") Receiving board snipped data from master process..." << std::endl;
-			#endif
+#endif
 			callMPI(MPI_Recv(board_snipped, dim[0] * dim[1], MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
-			#ifdef DEBUG
+#ifdef DEBUG
 			std::cout << "(" << rank << ") received: " << std::endl;
 			for (int i = 0; i < dim[0]; ++i)
 			{
@@ -63,26 +64,29 @@ int main(int argc, char** argv) {
 				}
 				std::cout << std::endl;
 			}
-			#endif
+#endif
 
 			GameState::calculate_snipped(new_board_snipped, board_snipped, dim[0], dim[1]);
 			dim[0] -= 2;
 			dim[1] -= 2;
-			#ifdef DEBUG
+#ifdef DEBUG
 			std::cout << "(" << rank << ") sent dim: " << dim[0] << " x " << dim[1] << std::endl;
-			#endif
+#endif
 			MPI_Request request;
 			callMPI(MPI_Isend(dim, 2, MPI_INT, 0, 0, MPI_COMM_WORLD, &request));
 			callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
-			#ifdef DEBUG
+#ifdef DEBUG
 			std::cout << "(" << rank << ") Sending new board snipped data to master process..." << std::endl;
-			#endif
+#endif
 			callMPI(MPI_Isend(new_board_snipped, (dim[0]) * (dim[1]), MPI_INT, 0, 0, MPI_COMM_WORLD, &request));
 			callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
+			free(dim);
+			free(board_snipped);
+			free(new_board_snipped);
 			barrier();
-			#ifdef DEBUG
+#ifdef DEBUG
 			std::cout << "(" << rank << ") Barrier Process: " << rank << std::endl;
-			#endif
+#endif
 		}
 	}
 
