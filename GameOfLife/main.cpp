@@ -47,7 +47,7 @@ int main(int argc, char **argv)
 #endif
 			callMPI(MPI_Recv(dim, 2, MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
 			board_snipped = (int32_t *)malloc(dim[0] * dim[1] * sizeof(int32_t));
-			new_board_snipped = (int32_t *)malloc((dim[0] - 1) * (dim[1] - 1) * sizeof(int32_t));
+			new_board_snipped = (int32_t *)malloc((dim[0] - 2) * (dim[1] - 2) * sizeof(int32_t));
 #ifdef DEBUG
 			std::cout << "(" << rank << ") Received dim: " << dim[0] << " x " << dim[1] << std::endl;
 			std::cout << "(" << rank << ") Receiving board snipped data from master process..." << std::endl;
