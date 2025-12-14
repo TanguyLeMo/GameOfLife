@@ -88,6 +88,7 @@ endif()
 find_package(OpenGL REQUIRED)
 
 if(WIN32)
+    target_link_directories(GameOfLife PRIVATE ${NUOPENGL_LIBDIR})
     target_link_libraries(GameOfLife
             PRIVATE
             freeglut
@@ -129,6 +130,8 @@ elseif(APPLE)
         endif()
     endif()
 else()
-    # Generic UNIX: just link OpenGL; tweak as needed for your distro
-    target_link_libraries(GameOfLife PRIVATE OpenGL::GL)
+    # Generic UNIX (Linux): Link OpenGL and GLUT
+    find_package(GLUT REQUIRED)
+    target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
+    target_link_libraries(GameOfLife PRIVATE OpenGL::GL OpenGL::GLU GLUT::GLUT)
 endif()
