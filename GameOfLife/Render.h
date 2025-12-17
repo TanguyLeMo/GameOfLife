@@ -4,9 +4,10 @@
 #include <functional>
 #include <string>
 
-class Render {
+class Render
+{
 public:
-	Render(int* argc, char** argv);
+	Render(int *argc, char **argv);
 	void display_impl() const;
 	void set_pixel(GLint x, GLint y);
 	void clear_pixel(GLint x, GLint y);
@@ -26,6 +27,6 @@ private:
 	std::function<void()> draw_callback;
 	std::function<void()> update_callback;
 
-	static Render* s_instance;
+	static Render *s_instance;
 	int window_id;
 };
