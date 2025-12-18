@@ -8,7 +8,7 @@ on:
         required: false
         default: "Release"
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, 38-add-mpi-to-github-runner ]
   pull_request:
     branches: [ main, develop ]
 
