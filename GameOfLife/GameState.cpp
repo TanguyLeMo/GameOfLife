@@ -82,6 +82,49 @@ GameState::GameState(const uint32_t rows, const uint32_t cols, const uint32_t pi
     initialize_board(rows, cols, aliveProb);
 }
 
+void read_board_from_file(std::vector<std::vector<unsigned char>> &board, std::fstream &in)
+{
+    std::string header[3];
+    char  _[3];
+    in >> header[0] >> header[1] >> header[2];
+    in.getline(_,3);
+    std::cout << "PPM Header: " << header[0] << " " << header[1] << " " << header[2] << std::endl;
+    int32_t col = std::stoi(header[1]);
+    int32_t line = std::stoi(header[2]);
+    board.resize(line);
+    try {
+    #pragma omp parallel for
+        for (int i = 0; i < line; ++i)
+        {
+            std::vector<unsigned char> row;
+            row.reserve(col);
+            for (std::size_t j = 0; j < col; ++j)
+            {
+                unsigned char r, g, b;
+                in.read(reinterpret_cast<char*>(&r), 1);
+                in.read(reinterpret_cast<char*>(&g), 1);
+                in.read(reinterpret_cast<char*>(&b), 1);
+                if (r == 255 && g == 255 && b == 255)
+                    row.push_back(1);
+                else
+                    row.push_back(0);
+            }
+            board[i] = row;
+        }
+} catch (const std::exception & e) {
+    std::cout << "Error reading PPM file: " << e.what() << std::endl;
+}
+    std::cout << "Finished reading PPM file." << std::endl;
+}
+
+GameState::GameState(const uint32_t pixel_size, const uint32_t refresh_rate, const bool circular, Render &render, std::fstream &in)
+    : circular(circular), render(render), Seed(GameState::SEED::random), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
+{
+    std::cout << "Initializing GameState from PPM file..." << std::endl;
+    time_delta.reserve(TIME_DELTA_SIZE);
+    read_board_from_file(board, in);
+}
+
 void GameState::register_at_renderer()
 {
     this->render.myregister(
@@ -380,8 +423,8 @@ void GameState::save_frame(const std::string filename, int32_t height, int32_t w
     const std::size_t h = static_cast<std::size_t>(height);
     std::vector<unsigned char> image(w * h * 3);
 
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
+    // glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    // glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
 
     PPM_writer(board, filename, height, width);
 }

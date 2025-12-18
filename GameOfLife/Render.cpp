@@ -8,7 +8,6 @@
 #include <fstream>
 #include <vector>
 #define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
-#define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
 
 Render *Render::s_instance = nullptr;
 

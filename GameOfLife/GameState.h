@@ -3,6 +3,8 @@
 #include <vector>
 #include <chrono>
 
+#include <fstream>
+
 #define TIME_DELTA_SIZE 100
 #define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
 
@@ -37,6 +39,7 @@ public:
     void render_board(int32_t pos_h, int32_t pos_w, std::int32_t show_h, std::int32_t show_w);
     void next_generation();
     GameState(uint32_t rows, uint32_t cols, uint32_t pixel_size, uint32_t refresh_rate, uint32_t aliveProb, bool circular, Render &render, GameState::SEED seed);
+    GameState(uint32_t pixel_size, uint32_t refresh_rate, bool circular, Render &render, std::fstream &in);
     void register_at_renderer();
     void print_board() const;
     void test_modus(std::string name);
