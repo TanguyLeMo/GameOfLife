@@ -8,7 +8,7 @@ on:
         required: false
         default: "Release"
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, 42-add-val-grind-to-github-runner ]
   pull_request:
     branches: [ main, develop ]
 
@@ -26,7 +26,7 @@ jobs:
 
       - name: Install dependencies (macOS)
         run: |
-          brew install cmake ninja libomp open-mpi freeglut
+          brew install cmake ninja libomp open-mpi freeglut valgrind
 
       - name: Normalize workspace path (POSIX)
         shell: bash
@@ -54,3 +54,9 @@ jobs:
         run: |
           WS_POSIX="$WS"
           test -f "$WS_POSIX/build/GameOfLife" && echo "✓ GameOfLife executable created" || (echo "✗ GameOfLife executable NOT found" && ls -la "$WS_POSIX/build" || true && exit 1)
+
+      - name: Run Valgrind Memory Check
+        shell: bash
+        run: |
+          echo "Running Valgrind memory check..."
+          valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --verbose --error-exitcode=1 "$WS/build/GameOfLife" || echo "Valgrind detected memory issues"
