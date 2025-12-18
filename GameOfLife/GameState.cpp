@@ -120,12 +120,17 @@ void GameState::render_board()
             {
                 render.set_pixel(c, r);
             }
-            else
-            {
-                render.clear_pixel(c, r);
-            }
         }
     }
+    // std::cout << "Rendering board: " << std::endl;
+    // for (int r = 0; r < rows; ++r)
+    // {
+    //     for (int c = 0; c < cols; ++c)
+    //     {
+    //         std::cout << " " << board[r][c] << " ";
+    //     }
+    //     std::cout << std::endl;
+    // }
 }
 
 void GameState::next_generation()
@@ -133,24 +138,23 @@ void GameState::next_generation()
     generation++;
     const int32_t rows = board.size();
     const int32_t cols = board[0].size();
-	int32_t rank;
-	callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
-    #ifdef DEBUG
-	std::cout << "(" << rank << ") Board size: " << rows << " x " << cols << std::endl;
-    #endif
+    int32_t rank;
+    callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
+#ifdef DEBUG
+    std::cout << "(" << rank << ") Board size: " << rows << " x " << cols << std::endl;
+#endif
     std::vector<std::vector<unsigned char>> newBoard = board;
     const auto start = std::chrono::system_clock::now();
     int32_t num_procs;
     callMPI(MPI_Comm_size(MPI_COMM_WORLD, &num_procs));
-    int32_t chunk_height = rows / (num_procs/2);
-    int32_t chunk_width = cols / (num_procs/2);
-    #ifdef DEBUG
-	std::cout << "chunk_height: " << chunk_height << ", chunk_width: " << chunk_width << std::endl;
-    #endif
+    int32_t chunk_height = rows / (num_procs / 2);
+    int32_t chunk_width = cols / (num_procs / 2);
+#ifdef DEBUG
+    std::cout << "chunk_height: " << chunk_height << ", chunk_width: " << chunk_width << std::endl;
+#endif
     const int32_t snip_rows_default = chunk_height + 2;
     const int32_t snip_cols_default = chunk_width + 2;
-    int32_t dim[2] = {snip_rows_default, snip_cols_default};
-// #pragma omp parallel for num_threads(num_procs)
+    uint32_t dim[2] = {snip_rows_default, snip_cols_default};
     for (int32_t proc_h = 0; proc_h < num_procs / 2; proc_h++)
     {
         for (int32_t proc_w = 0; proc_w < num_procs / 2; proc_w++)
@@ -161,35 +165,44 @@ void GameState::next_generation()
             const int32_t snip_cols = snip_cols_default;
             int32_t end_row = start_row + snip_rows; // exclusive
             int32_t end_col = start_col + snip_cols; // exclusive
-            unsigned char* board_snipped = (unsigned char*)malloc(snip_rows * snip_cols * sizeof(unsigned char));
-            #ifdef DEBUG
-            std::cout << "(" << rank << ") Snipping board for process " << proc_h*2+proc_w << " from (start_row: " << start_row << ", start_col: " << start_col << ") to (end_row: " << end_row << ", end_col: " << end_col << ")..." << std::endl;
-            #endif
+            unsigned char *board_snipped = (unsigned char *)malloc(snip_rows * snip_cols * sizeof(unsigned char));
+#ifdef DEBUG
+            std::cout << "(" << rank << ") Snipping board for process " << proc_h * 2 + proc_w << " from (start_row: " << start_row << ", start_col: " << start_col << ") to (end_row: " << end_row << ", end_col: " << end_col << ")..." << std::endl;
+#endif
+#pragma omp parallel for collapse(2)
             for (int32_t r = start_row; r < end_row; ++r)
             {
                 for (int32_t c = start_col; c < end_col; ++c)
                 {
-                    #ifdef DEBUG
+#ifdef DEBUG
                     std::cout << "(" << rank << ") coppying board[" << r << "][" << c << "] to snipped..." << std::endl;
-                    #endif
+#endif
                     const int32_t snipped_idx_row = r - start_row;
                     const int32_t snipped_idx_col = c - start_col;
-                    // Wrap using modulo for toroidal boundaries
+
                     const int32_t board_idx_row = (r % rows + rows) % rows;
                     const int32_t board_idx_col = (c % cols + cols) % cols;
-                    board_snipped[snipped_idx_row * snip_cols + snipped_idx_col] = board[board_idx_row][board_idx_col];
-                    #ifdef DEBUG
+                    if (circular)
+                        board_snipped[snipped_idx_row * snip_cols + snipped_idx_col] = board[board_idx_row][board_idx_col];
+                    else
+                    {
+                        if (r < 0 || r >= rows || c < 0 || c >= cols)
+                            board_snipped[snipped_idx_row * snip_cols + snipped_idx_col] = 0;
+                        else
+                            board_snipped[snipped_idx_row * snip_cols + snipped_idx_col] = board[board_idx_row][board_idx_col];
+                    }
+#ifdef DEBUG
                     std::cout << "(" << rank << ") board(" << board_idx_row << ")(" << board_idx_col << ") = " << board[board_idx_row][board_idx_col] << std::endl;
                     std::cout << "(" << rank << ") snipped(" << snipped_idx_row << ")(" << snipped_idx_col << ")" << std::endl;
                     std::cout << "(" << rank << ") snipped[" << snipped_idx_row << "][" << snipped_idx_col << "] = " << board_snipped[snipped_idx_row * (chunk_width + 2) + snipped_idx_col] << std::endl;
-                    #endif
+#endif
                 }
             }
-            if (proc_h*2 + proc_w == 0)
+            if (proc_h * 2 + proc_w == 0)
             {
                 const int32_t inner_rows = snip_rows - 2;
                 const int32_t inner_cols = snip_cols - 2;
-                unsigned char* new_board_snipped = (unsigned char*)malloc(inner_rows * inner_cols * sizeof(unsigned char));
+                unsigned char *new_board_snipped = (unsigned char *)malloc(inner_rows * inner_cols * sizeof(unsigned char));
                 calculate_snipped(new_board_snipped, board_snipped, snip_rows, snip_cols);
                 const int32_t start_inner_row = start_row + 1;
                 const int32_t start_inner_col = start_col + 1;
@@ -200,43 +213,46 @@ void GameState::next_generation()
                         newBoard[start_inner_row + r][start_inner_col + c] = new_board_snipped[r * inner_cols + c];
                     }
                 }
+                free(new_board_snipped);
             }
             else
             {
-                #ifdef DEBUG
-                std::cout << "(" << rank << ") Sending dim data to worker process " << proc_h*2 + proc_w << "..." << std::endl;
-                #endif
+#ifdef DEBUG
+                std::cout << "(" << rank << ") Sending dim data to worker process " << proc_h * 2 + proc_w << "..." << std::endl;
+#endif
                 MPI_Request request;
-                callMPI(MPI_Isend(dim, 2, MPI_INT32_T, proc_h*2 + proc_w, 0, MPI_COMM_WORLD, &request));
+                callMPI(MPI_Isend(dim, 2, MPI_UINT32_T, proc_h * 2 + proc_w, 0, MPI_COMM_WORLD, &request));
                 callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
-                #ifdef DEBUG
-                std::cout << "(" << rank << ") Sending board snipped data to worker process " << proc_h*2 + proc_w << "..." << std::endl;
-                #endif
-                callMPI(MPI_Isend(board_snipped, snip_rows * snip_cols, MPI_UNSIGNED_CHAR, proc_h*2 + proc_w, 0, MPI_COMM_WORLD, &request));
+#ifdef DEBUG
+                std::cout << "(" << rank << ") Sending board snipped data to worker process " << proc_h * 2 + proc_w << "..." << std::endl;
+#endif
+                callMPI(MPI_Isend(board_snipped, snip_rows * snip_cols, MPI_UNSIGNED_CHAR, proc_h * 2 + proc_w, 0, MPI_COMM_WORLD, &request));
                 callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
             }
+            free(board_snipped);
         }
     }
-	for (int32_t proc_h = 0; proc_h < num_procs/2; proc_h++)
+    for (int32_t proc_h = 0; proc_h < num_procs / 2; proc_h++)
     {
-        for (int32_t proc_w = 1-proc_h; proc_w < num_procs/2; proc_w++)
+        for (int32_t proc_w = 1 - proc_h; proc_w < num_procs / 2; proc_w++)
         {
             int32_t start_row = proc_h * chunk_height;
             int32_t end_row = start_row + chunk_height;
             int32_t start_col = proc_w * chunk_width;
             int32_t end_col = start_col + chunk_width;
-            int32_t dim[2];
-            callMPI(MPI_Recv(dim, 2, MPI_UINT32_T, proc_h*2 + proc_w, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
-            #ifdef DEBUG
-			std::cout << "(" << rank << ") init receive board (hxw): " << (end_row - start_row) << " x " << (end_col - start_col) << std::endl;
-            std::cout << "(" << rank << ") Receiving dim data from worker process " << proc_h*2 + proc_w << "..." << std::endl;
+            uint32_t dim[2];
+            callMPI(MPI_Recv(dim, 2, MPI_UINT32_T, proc_h * 2 + proc_w, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
+#ifdef DEBUG
+            std::cout << "(" << rank << ") init receive board (hxw): " << (end_row - start_row) << " x " << (end_col - start_col) << std::endl;
+            std::cout << "(" << rank << ") Receiving dim data from worker process " << proc_h * 2 + proc_w << "..." << std::endl;
             std::cout << "(" << rank << ") Received dim: " << dim[0] << " x " << dim[1] << std::endl;
-            std::cout << "(" << rank << ") Receiving new board snipped data from worker process " << proc_h*2 + proc_w << "..." << std::endl;
-            #endif
+            std::cout << "(" << rank << ") Receiving new board snipped data from worker process " << proc_h * 2 + proc_w << "..." << std::endl;
+#endif
             const int32_t inner_rows = chunk_height;
             const int32_t inner_cols = chunk_width;
-            unsigned char* new_board_snipped = (unsigned char*)malloc(inner_rows * inner_cols * sizeof(unsigned char));
-            callMPI(MPI_Recv(new_board_snipped, inner_rows * inner_cols, MPI_INT, proc_h*2 + proc_w, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
+            unsigned char *new_board_snipped = (unsigned char *)malloc(inner_rows * inner_cols * sizeof(unsigned char));
+            callMPI(MPI_Recv(new_board_snipped, inner_rows * inner_cols, MPI_UNSIGNED_CHAR, proc_h * 2 + proc_w, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
+#pragma omp parallel for
             for (int32_t r = 0; r < inner_rows; ++r)
             {
                 for (int32_t c = 0; c < inner_cols; ++c)
@@ -244,9 +260,10 @@ void GameState::next_generation()
                     newBoard[start_row + r][start_col + c] = new_board_snipped[r * inner_cols + c];
                 }
             }
-            #ifdef DEBUG
-			std::cout << "(" << rank << ") " << "Updated newBoard with data from worker process " << proc_h * 2 + proc_w << std::endl;
-            #endif
+#ifdef DEBUG
+            std::cout << "(" << rank << ") " << "Updated newBoard with data from worker process " << proc_h * 2 + proc_w << std::endl;
+#endif
+            free(new_board_snipped);
         }
     }
     const auto end = std::chrono::system_clock::now();
@@ -287,9 +304,11 @@ TIME_DELTA_DURATION_TYPE GameState::calculate_avg_time_delta() const
     const auto avg = total / time_delta.size();
     return avg;
     return avg;
+    return avg;
 }
 
-void GameState::test_modus(std::string name) {
+void GameState::test_modus(std::string name)
+{
     std::ofstream file;
     std::string dir = std::format("../../../testData/{}/", name);
     std::filesystem::create_directories(dir);
@@ -318,7 +337,7 @@ void GameState::test_modus(std::string name) {
 /// @param name realtive paht and name of the file
 /// @param height dimension height
 /// @param width dimension width
-void GameState::PPM_writer(std::vector<std::vector<unsigned char>> in, const std::string& name, uint32_t height, uint32_t width)
+void GameState::PPM_writer(std::vector<std::vector<unsigned char>> in, const std::string &name, uint32_t height, uint32_t width)
 {
     std::ofstream file(name, std::ios::out | std::ios::binary);
     if (!file)
@@ -327,9 +346,12 @@ void GameState::PPM_writer(std::vector<std::vector<unsigned char>> in, const std
          << width << " " << height << "\n255\n";
 
     std::uint8_t color[3];
-    for (std::size_t i = 0; i < height; ++i) {
-        for (std::size_t j = 0; j < width; ++j) {
-            if (in[i][j]) {
+    for (std::size_t i = 0; i < height; ++i)
+    {
+        for (std::size_t j = 0; j < width; ++j)
+        {
+            if (in[i][j])
+            {
                 color[0] = 255; // R
                 color[1] = 255; // G
                 color[2] = 255; // B
@@ -364,11 +386,11 @@ void GameState::save_frame(const std::string filename, int32_t height, int32_t w
 
 static uint32_t count_live_neighbors_worker(unsigned char *board, const uint32_t row, const uint32_t col, const uint32_t cols)
 {
-    #ifdef DEBUG
+#ifdef DEBUG
     int rank;
     callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
     std::cout << "(" << rank << ") Counting live neighbors for cell (" << row << ", " << col << "):" << std::endl;
-    #endif
+#endif
     unsigned char live_count = 0;
     for (int r = row - 1; r <= row + 1; ++r)
     {
@@ -376,15 +398,15 @@ static uint32_t count_live_neighbors_worker(unsigned char *board, const uint32_t
         {
             if (r == row && c == col)
                 continue;
-            #ifdef DEBUG
+#ifdef DEBUG
             std::cout << "(" << rank << ") board[" << r << "][" << c << "] = " << board[r * cols + c] << std::endl;
-            #endif
+#endif
             live_count += board[r * cols + c] ? 1 : 0;
         }
     }
-    #ifdef DEBUG
-	std::cout << "(" << rank << ") Total live neighbors for cell (" << row << ", " << col << "): " << live_count << std::endl;
-    #endif
+#ifdef DEBUG
+    std::cout << "(" << rank << ") Total live neighbors for cell (" << row << ", " << col << "): " << live_count << std::endl;
+#endif
     return live_count;
 }
 
