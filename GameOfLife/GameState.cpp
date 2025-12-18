@@ -23,19 +23,19 @@ void GameState::clear_screen() const
 
 void GameState::produce_large_spaceship(std::vector<std::vector<unsigned char>> &n_board, const uint32_t pos_h, const uint32_t pos_w)
 {
-    n_board[pos_h][pos_w + 2] = true;
-    n_board[pos_h][pos_w + 3] = true;
-    n_board[pos_h - 1][pos_w] = true;
-    n_board[pos_h - 3][pos_w] = true;
-    n_board[pos_h - 4][pos_w + 1] = true;
-    n_board[pos_h - 4][pos_w + 2] = true;
-    n_board[pos_h - 4][pos_w + 3] = true;
-    n_board[pos_h - 4][pos_w + 4] = true;
-    n_board[pos_h - 4][pos_w + 5] = true;
-    n_board[pos_h - 4][pos_w + 6] = true;
-    n_board[pos_h - 3][pos_w + 6] = true;
-    n_board[pos_h - 2][pos_w + 6] = true;
-    n_board[pos_h - 1][pos_w + 5] = true;
+    n_board[pos_h][pos_w + 2] = 1;
+    n_board[pos_h][pos_w + 3] = 1;
+    n_board[pos_h - 1][pos_w] = 1;
+    n_board[pos_h - 3][pos_w] = 1;
+    n_board[pos_h - 4][pos_w + 1] = 1;
+    n_board[pos_h - 4][pos_w + 2] = 1;
+    n_board[pos_h - 4][pos_w + 3] = 1;
+    n_board[pos_h - 4][pos_w + 4] = 1;
+    n_board[pos_h - 4][pos_w + 5] = 1;
+    n_board[pos_h - 4][pos_w + 6] = 1;
+    n_board[pos_h - 3][pos_w + 6] = 1;
+    n_board[pos_h - 2][pos_w + 6] = 1;
+    n_board[pos_h - 1][pos_w + 5] = 1;
 }
 
 void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t cols, const std::uint32_t alive_prob)
@@ -89,8 +89,8 @@ void GameState::register_at_renderer()
         this->board[0].size(),
         this->pixel_size,
         this->refresh_rate,
-        [this]()
-        { this->render_board(); },
+        [this](std::int32_t pos_h, std::int32_t pos_w, std::int32_t show_h, std::int32_t show_w)
+        { this->render_board(pos_h, pos_w, show_h, show_w); },
         [this]()
         { this->next_generation(); });
 }
@@ -108,15 +108,17 @@ void GameState::print_board() const
     }
 }
 
-void GameState::render_board()
+void GameState::render_board(int32_t pos_h, int32_t pos_w, int32_t show_h, int32_t show_w)
 {
     const std::uint32_t rows = board.size();
     const std::uint32_t cols = board[0].size();
-    for (int r = 0; r < rows; ++r)
+    for (int r = 0; r < show_h; ++r)
     {
-        for (int c = 0; c < cols; ++c)
+        for (int c = 0; c < show_w; ++c)
         {
-            if (board[r][c])
+            uint32_t h = ((r + pos_h) % rows + rows) % rows;
+            uint32_t w = ((c + pos_w) % cols + cols) % cols;
+            if (board[h][w])
             {
                 render.set_pixel(c, r);
             }

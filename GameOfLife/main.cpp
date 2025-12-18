@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 		std::uint32_t multiply = 1;
 
 		Render render(&argc, argv);
-		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, false, render, GameState::SEED::random);
+		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, true, render, GameState::SEED::random);
 		game.register_at_renderer();
 		render.start();
 	}
