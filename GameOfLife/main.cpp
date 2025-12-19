@@ -5,6 +5,7 @@
 
 #include <iostream>
 #include <fstream>
+#include <sys/stat.h>
 #include <GL/glut.h>
 #include <mpi.h>
 

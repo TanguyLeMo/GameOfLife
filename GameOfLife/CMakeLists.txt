@@ -49,7 +49,7 @@ if(ENABLE_OPENMP)
             /usr/local/opt/libomp/include
         )
         if(LIBOMP AND LIBOMP_INCLUDE)
-            target_compile_options(GameOfLife PRIVATE -Xpreprocessor -fopenmp)
+            target_compile_options(GameOfLife PRIVATE -Xpreprocessor -fopenmp -Wno-c++11-narrowing)
             target_include_directories(GameOfLife PRIVATE ${LIBOMP_INCLUDE})
             target_link_libraries(GameOfLife PRIVATE ${LIBOMP})
             target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
@@ -74,15 +74,18 @@ endif()
 # MPI support
 # MPI support (allows manual include/lib paths)
 # Provide manual MPI paths via the cache variables:
-#  -MPI_INCLUDE_DIR (directory containing mpi.h)
-#  -MPI_LIBRARY     (full path to the MPI import/library file, e.g. msmpi.lib or libmpi.a)
-# Manual MPI paths (leave empty to use find_package)
-# Set these to the full, correct paths for your installation (adjust arch if needed).
-set(MPI_INCLUDE_DIR "C:/Program Files (x86)/Microsoft SDKs/MPI/Include" CACHE PATH "Manual MPI include directory (contains mpi.h)")
-set(MPI_LIBRARY "C:/Program Files (x86)/Microsoft SDKs/MPI/Lib/x64/msmpi.lib" CACHE FILEPATH "Manual MPI library file (full path, e.g. .../msmpi.lib)")
+#  -DMPI_INCLUDE_DIR (directory containing mpi.h)
+#  -DMPI_LIBRARY     (full path to the MPI import/library file, e.g. msmpi.lib or libmpi.a)
 
 if(ENABLE_MPI)
-    if (MPI_INCLUDE_DIR AND MPI_LIBRARY)
+    if(WIN32)
+        # Manual MPI paths for Windows (leave empty to use find_package)
+        # Set these to the full, correct paths for your installation (adjust arch if needed).
+        set(MPI_INCLUDE_DIR "C:/Program Files (x86)/Microsoft SDKs/MPI/Include" CACHE PATH "Manual MPI include directory (contains mpi.h)")
+        set(MPI_LIBRARY "C:/Program Files (x86)/Microsoft SDKs/MPI/Lib/x64/msmpi.lib" CACHE FILEPATH "Manual MPI library file (full path, e.g. .../msmpi.lib)")
+    endif()
+
+    if (WIN32 AND MPI_INCLUDE_DIR AND MPI_LIBRARY)
         message(STATUS "Using manual MPI paths: include='${MPI_INCLUDE_DIR}' lib='${MPI_LIBRARY}'")
         target_include_directories(GameOfLife PRIVATE "${MPI_INCLUDE_DIR}")
         target_link_libraries(GameOfLife PRIVATE "${MPI_LIBRARY}")
@@ -109,7 +112,7 @@ endif()
 
 if(MSVC)
     target_link_directories(GameOfLife PRIVATE ${NUOPENGL_LIBDIR})
-    target_compile_definitions(GameOfLife PRIVATE _CONSOLE) 
+    target_compile_definitions(GameOfLife PRIVATE _CONSOLE)
     target_compile_options(GameOfLife PRIVATE /W3 /sdl /permissive-)
 endif()
 
