@@ -25,10 +25,10 @@ set(NUOPENGL_LIBDIR  ${NUOPENGL_ROOT}/lib/${NUOPENGL_ARCH})
 set(NUOPENGL_BINDIR  ${NUOPENGL_REDIST}/bin/${NUOPENGL_ARCH})
 
 add_executable(GameOfLife
-        main.cpp
-        GameState.cpp
-        Render.cpp
- "mpi_func.h")
+        Include/app/main.cpp
+        src/GameState.cpp
+        src/Render.cpp
+ "Include/GameOfLife/mpi_func.h")
 
 target_include_directories(GameOfLife
         PRIVATE
