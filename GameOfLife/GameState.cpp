@@ -196,9 +196,9 @@ void GameState::next_generation()
 #ifdef DEBUG
     std::cout << "chunk_height: " << chunk_height << ", chunk_width: " << chunk_width << std::endl;
 #endif
-    const int32_t snip_rows_default = chunk_height + 2;
-    const int32_t snip_cols_default = chunk_width + 2;
-    int32_t dim[2] = {snip_rows_default, snip_cols_default};
+    const uint32_t snip_rows_default = chunk_height + 2;
+    const uint32_t snip_cols_default = chunk_width + 2;
+    uint32_t dim[2] = {snip_rows_default, snip_cols_default};
     for (int32_t proc_h = 0; proc_h < num_procs / 2; proc_h++)
     {
         for (int32_t proc_w = 0; proc_w < num_procs / 2; proc_w++)
@@ -324,15 +324,13 @@ void GameState::next_generation()
     const auto avg = calculate_avg_time_delta();
     std::cout << "Average time: " << avg << std::endl;
 #ifdef SPACE_SHIP
-
-
-
-        for (int i = 10; i < rows; i = i + 10)
+        if (generation % 30 == 0)
         {
-            produce_large_spaceship(newBoard, i, 5);
+            for (int i = 10; i < rows; i = i + 10)
+            {
+                produce_large_spaceship(newBoard, i, 5);
+            }
         }
-
-
 #endif
     board = newBoard;
     barrier();
