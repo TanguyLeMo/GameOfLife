@@ -41,7 +41,7 @@ void GameState::produce_large_spaceship(std::vector<std::vector<unsigned char>> 
 void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t cols, const std::uint32_t alive_prob)
 {
     board.resize(rows, std::vector<unsigned char>(cols, 0));
-#ifndef SPACE_SHIP
+#ifndef LARGE_SPACE_SHIP
 #pragma omp parallel for
         for (std::int32_t r = 0; r < rows; ++r)
         {
@@ -196,9 +196,9 @@ void GameState::next_generation()
 #ifdef DEBUG
     std::cout << "chunk_height: " << chunk_height << ", chunk_width: " << chunk_width << std::endl;
 #endif
-    const uint32_t snip_rows_default = chunk_height + 2;
-    const uint32_t snip_cols_default = chunk_width + 2;
-    uint32_t dim[2] = {snip_rows_default, snip_cols_default};
+    const int32_t snip_rows_default = chunk_height + 2;
+    const int32_t snip_cols_default = chunk_width + 2;
+    uint32_t dim[2] = {static_cast<uint32_t>(snip_rows_default), static_cast<uint32_t>(snip_cols_default)};
     for (int32_t proc_h = 0; proc_h < num_procs / 2; proc_h++)
     {
         for (int32_t proc_w = 0; proc_w < num_procs / 2; proc_w++)
@@ -323,7 +323,7 @@ void GameState::next_generation()
     }
     const auto avg = calculate_avg_time_delta();
     std::cout << "Average time: " << avg << std::endl;
-#ifdef SPACE_SHIP
+#ifdef LARGE_SPACE_SHIP
         if (generation % 30 == 0)
         {
             for (int i = 10; i < rows; i = i + 10)
