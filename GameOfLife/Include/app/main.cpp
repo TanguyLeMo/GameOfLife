@@ -40,7 +40,7 @@ int main(int argc, char **argv)
 			GameState game(pixel_size, refresh_rate, true, render, in);
 		}
 
-		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, true, render, GameState::SEED::random);
+		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, true, render);
 		game.register_at_renderer();
 		render.start();
 	}
