@@ -1,4 +1,3 @@
 #pragma once
-
 // #define DEBUG
-#define SPACE_SHIP
+//#define SPACE_SHIP

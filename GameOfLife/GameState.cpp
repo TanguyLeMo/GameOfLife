@@ -56,7 +56,7 @@ void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t c
             }
         }
         std::cout << "Initialized board: " << std::endl;
-    }
+
 #else
 
 #pragma omp parallel for
