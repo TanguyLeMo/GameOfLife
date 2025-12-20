@@ -1,7 +1,7 @@
-#include "GameState.h"
-#include "Render.h"
-#include "mpi_func.h"
-#include "debug.h"
+#include "../GameOfLife/GameState.h"
+#include "../GameOfLife/Render.h"
+#include "../GameOfLife/mpi_func.h"
+#include "../GameOfLife/debug.h"
 
 #include <iostream>
 #include <fstream>
