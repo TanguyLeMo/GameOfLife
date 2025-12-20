@@ -3,12 +3,12 @@ project(GameOfLife LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-option(ENABLE_CUDA "Build with CUDA support" ON)
+option(ENABLE_CUDA "Build with CUDA support" OFF)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI "Enable MPI" ON)
 
 # Leave empty to let CMake/toolkit decide; override with e.g. "75;86"
-#set(CMAKE_CUDA_ARCHITECTURES "" CACHE STRING "CUDA architectures list")
+
 
 set(NUOPENGL_VERSION 0.1.0.1)
 set(NUOPENGL_ROOT   ${CMAKE_CURRENT_SOURCE_DIR}/packages/nupengl.core.${NUOPENGL_VERSION}/build/native)
