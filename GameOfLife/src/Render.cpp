@@ -1,4 +1,4 @@
-#include "Render.h"
+#include "../Include/GameOfLife/Render.h"
 
 #include <GL/glut.h>
 #include <algorithm>

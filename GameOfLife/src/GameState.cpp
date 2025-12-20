@@ -1,6 +1,6 @@
-#include "GameState.h"
-#include "mpi_func.h"
-#include "debug.h"
+#include "../Include/GameOfLife/GameState.h"
+#include "../Include/GameOfLife/mpi_func.h"
+#include "../Include/GameOfLife/debug.h"
 
 #include <iostream>
 #include <vector>
