@@ -43,3 +43,5 @@
                 << " (cc " << prop.major << "." << prop.minor << ")\n";
   }
 #endif
+// #define DEBUG
+#define LARGE_SPACE_SHIP
