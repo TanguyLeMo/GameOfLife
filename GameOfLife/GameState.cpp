@@ -16,15 +16,17 @@ bool can_use_cuda()
 {
 #ifdef HAS_CUDA
     int count = 0;
-    const cudaError_t err = cudaGetDeviceCount(&count);
-    std::cout << "[cuda debug] HAS_CUDA, err=" << static_cast<int>(err)
-              << " count=" << count << std::endl;
+    const auto err = cudaGetDeviceCount(&count);
 
-    if(err == cudaSuccess && count > 0)
-        return true;
-    return false;
+    if (err != cudaSuccess) {
+        std::cout << "[cuda debug] cudaGetDeviceCount error "
+                  << static_cast<int>(err) << " "
+                  << cudaGetErrorString(err)
+                  << " count=" << count << std::endl;
+        return false;
+    }
+    return count > 0;
 #else
-    std::cout << "[cuda debug] HAS_CUDA not defined" << std::endl;
     return false;
 #endif
 }
@@ -199,7 +201,7 @@ void GameState::next_generation() {
         );
 	const auto avg = total / time_delta.size();
 	std::cout << "Average time: " << avg <<  std::endl;
-    std::cout << "has Cuda :" << (can_use_cuda() ? "true" : "false") << std::endl;
+    std::cout << "Coda works :" << (can_use_cuda() ? "true" : "false") << std::endl;
     if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
     {
         for (int i = 10; i < rows; i = i + 10)
