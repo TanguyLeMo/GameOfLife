@@ -41,8 +41,7 @@ void GameState::produce_large_spaceship(std::vector<std::vector<unsigned char>> 
 void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t cols, const std::uint32_t alive_prob)
 {
     board.resize(rows, std::vector<unsigned char>(cols, 0));
-    if (Seed == GameState::SEED::random)
-    {
+#ifndef SPACE_SHIP
 #pragma omp parallel for
         for (std::int32_t r = 0; r < rows; ++r)
         {
@@ -58,8 +57,8 @@ void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t c
         }
         std::cout << "Initialized board: " << std::endl;
     }
-    else if (Seed == GameState::SEED::large_spaceship)
-    {
+#else
+
 #pragma omp parallel for
         for (int r = 0; r < rows; ++r)
         {
@@ -72,11 +71,11 @@ void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t c
         {
             produce_large_spaceship(board, i, 5);
         }
-    }
+#endif
 }
 
-GameState::GameState(const uint32_t rows, const uint32_t cols, const uint32_t pixel_size, const uint32_t refresh_rate, const uint32_t aliveProb, const bool circular, Render &render, const SEED seed)
-    : circular(circular), render(render), Seed(seed), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
+GameState::GameState(const uint32_t rows, const uint32_t cols, const uint32_t pixel_size, const uint32_t refresh_rate, const uint32_t aliveProb, const bool circular, Render &render)
+    : circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
     time_delta.reserve(TIME_DELTA_SIZE);
     initialize_board(rows, cols, aliveProb);
@@ -118,7 +117,7 @@ void read_board_from_file(std::vector<std::vector<unsigned char>> &board, std::f
 }
 
 GameState::GameState(const uint32_t pixel_size, const uint32_t refresh_rate, const bool circular, Render &render, std::fstream &in)
-    : circular(circular), render(render), Seed(GameState::SEED::random), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
+    : circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
     std::cout << "Initializing GameState from PPM file..." << std::endl;
     time_delta.reserve(TIME_DELTA_SIZE);
@@ -199,7 +198,7 @@ void GameState::next_generation()
 #endif
     const int32_t snip_rows_default = chunk_height + 2;
     const int32_t snip_cols_default = chunk_width + 2;
-    uint32_t dim[2] = {snip_rows_default, snip_cols_default};
+    int32_t dim[2] = {snip_rows_default, snip_cols_default};
     for (int32_t proc_h = 0; proc_h < num_procs / 2; proc_h++)
     {
         for (int32_t proc_w = 0; proc_w < num_procs / 2; proc_w++)
@@ -324,13 +323,17 @@ void GameState::next_generation()
     }
     const auto avg = calculate_avg_time_delta();
     std::cout << "Average time: " << avg << std::endl;
-    if (Seed == GameState::SEED::large_spaceship && (generation % 30 == 0))
-    {
+#ifdef SPACE_SHIP
+
+
+
         for (int i = 10; i < rows; i = i + 10)
         {
             produce_large_spaceship(newBoard, i, 5);
         }
-    }
+
+
+#endif
     board = newBoard;
     barrier();
 }
