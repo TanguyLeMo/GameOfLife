@@ -3,7 +3,7 @@ project(GameOfLife LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-#option(ENABLE_CUDA "Build with CUDA support" OFF)
+option(ENABLE_CUDA "Build with CUDA support" ON)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI "Enable MPI" ON)
 
@@ -64,60 +64,36 @@ if(ENABLE_OPENMP)
 endif()
 
 
-#if(ENABLE_CUDA)
-#    enable_language(CUDA)
-#    find_package(CUDAToolkit REQUIRED)
-#    target_link_libraries(GameOfLife PRIVATE CUDA::cudart)
-#    # Add CUDA sources with target_sources(GameOfLife PRIVATE your_kernel.cu) when you create them.
-#endif()
+if(ENABLE_CUDA)
+    # check nvdia toolkit installed
+    enable_language(CUDA)
+    find_package(CUDAToolkit QUIET)
 
-# MPI support
-# MPI support (allows manual include/lib paths)
-# Provide manual MPI paths via the cache variables:
-#  -DMPI_INCLUDE_DIR (directory containing mpi.h)
-#  -DMPI_LIBRARY     (full path to the MPI import/library file, e.g. msmpi.lib or libmpi.a)
-
-if(ENABLE_MPI)
-    if(WIN32)
-        # Manual MPI paths for Windows (leave empty to use find_package)
-        # Set these to the full, correct paths for your installation (adjust arch if needed).
-        set(MPI_INCLUDE_DIR "C:/Program Files (x86)/Microsoft SDKs/MPI/Include" CACHE PATH "Manual MPI include directory (contains mpi.h)")
-        set(MPI_LIBRARY "C:/Program Files (x86)/Microsoft SDKs/MPI/Lib/x64/msmpi.lib" CACHE FILEPATH "Manual MPI library file (full path, e.g. .../msmpi.lib)")
+    if(NOT CUDAToolkit_FOUND)
+        message(FATAL_ERROR
+                "ENABLE_CUDA=ON but CUDAToolkit was not found.\n"
+                "Fixes:\n"
+                "  • Install the NVIDIA CUDA Toolkit (or the CUDA components of your NVIDIA driver)\n"
+                "  • Ensure nvcc is on PATH, or set CUDAToolkit_ROOT to the toolkit directory\n"
+                "  • On Windows, also verify you installed the VS integration that matches your MSVC\n"
+        )
     endif()
-
-    if (WIN32 AND MPI_INCLUDE_DIR AND MPI_LIBRARY)
-        message(STATUS "Using manual MPI paths: include='${MPI_INCLUDE_DIR}' lib='${MPI_LIBRARY}'")
-        target_include_directories(GameOfLife PRIVATE "${MPI_INCLUDE_DIR}")
-        target_link_libraries(GameOfLife PRIVATE "${MPI_LIBRARY}")
-        target_compile_definitions(GameOfLife PRIVATE USE_MPI)
-    else()
-        # Optional: help FindMPI on Windows/MSVC by providing common MS‑MPI SDK default
-        if(MSVC AND NOT DEFINED ENV{MPI_ROOT})
-            set(ENV{MPI_ROOT} "C:/Program Files (x86)/Microsoft SDKs/MPI")
-        endif()
-
-        find_package(MPI REQUIRED)
-
-        # Debug printout
-        message(STATUS "MPI found: ${MPI_FOUND}")
-        message(STATUS "MPI include dirs: ${MPI_C_INCLUDE_PATH} ${MPI_CXX_INCLUDE_DIRS}")
-        message(STATUS "MPI libs: ${MPI_LIBRARIES} ${MPI_CXX_LIBRARIES}")
-
-        if (TARGET MPI::MPI_CXX)
-            target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
-            target_compile_definitions(GameOfLife PRIVATE USE_MPI)
-        endif()
-    endif()
+    target_link_libraries(GameOfLife PRIVATE CUDA::cudart)
+    target_compile_definitions(GameOfLife PRIVATE USE_CUDA)
 endif()
 
+if(ENABLE_MPI)
+    if (WIN32)
+        find_package(MPI REQUIRED)
+        target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
+    endif()
+endif()
 if(MSVC)
     target_link_directories(GameOfLife PRIVATE ${NUOPENGL_LIBDIR})
     target_compile_definitions(GameOfLife PRIVATE _CONSOLE)
     target_compile_options(GameOfLife PRIVATE /W3 /sdl /permissive-)
 endif()
-
 find_package(OpenGL REQUIRED)
-
 if(WIN32)
     target_link_directories(GameOfLife PRIVATE ${NUOPENGL_LIBDIR})
     target_link_libraries(GameOfLife
@@ -131,7 +107,6 @@ if(WIN32)
             gdi32
             winmm
     )
-
     add_custom_command(TARGET GameOfLife POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:GameOfLife>"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different

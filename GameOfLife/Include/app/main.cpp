@@ -11,6 +11,9 @@
 
 int main(int argc, char **argv)
 {
+#ifdef USE_CUDA
+	require_cuda_gpu_or_exit();
+#endif
 	callMPI(MPI_Init(&argc, &argv));
 	int rank;
 	callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
