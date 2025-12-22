@@ -7,9 +7,6 @@ option(ENABLE_CUDA "Build with CUDA support" OFF)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI "Enable MPI" ON)
 
-# Leave empty to let CMake/toolkit decide; override with e.g. "75;86"
-
-
 set(NUOPENGL_VERSION 0.1.0.1)
 set(NUOPENGL_ROOT   ${CMAKE_CURRENT_SOURCE_DIR}/packages/nupengl.core.${NUOPENGL_VERSION}/build/native)
 set(NUOPENGL_REDIST ${CMAKE_CURRENT_SOURCE_DIR}/packages/nupengl.core.redist.${NUOPENGL_VERSION}/build/native)
@@ -84,6 +81,8 @@ endif()
 
 if(ENABLE_MPI)
     if (WIN32)
+        set(ENV{MSMPI_INC} "C:/Program Files (x86)/Microsoft SDKs/MPI/Include")
+        set(ENV{MSMPI_LIB64} "C:/Program Files (x86)/Microsoft SDKs/MPI/Lib/x64")
         find_package(MPI REQUIRED)
         target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
     endif()
