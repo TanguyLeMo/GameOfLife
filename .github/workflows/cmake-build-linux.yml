@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build libomp-dev libopenmpi-dev \
-            libgl1-mesa-dev libglu1-mesa-dev freeglut3-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev
+            libgl1-mesa-dev libglu1-mesa-dev freeglut3-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev valgrind
 
       - name: Normalize workspace path (POSIX)
         shell: bash
@@ -51,3 +51,9 @@ jobs:
         run: |
           WS_POSIX="$WS"
           test -f "$WS_POSIX/build/GameOfLife" && echo "✓ GameOfLife executable created" || (echo "✗ GameOfLife executable NOT found" && ls -la "$WS_POSIX/build" || true && exit 1)
+
+      - name: Run Valgrind Memory Check
+        shell: bash
+        run: |
+          echo "Running Valgrind memory check..."
+          valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --error-exitcode=1 "$WS/build/GameOfLife"
