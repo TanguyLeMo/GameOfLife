@@ -1,3 +1,11 @@
 \section{Einführung}
 
-\href{https://www.geeksforgeeks.org/installation-guide/how-to-setup-opengl-with-visual-studio-2019-on-windows-10/}{openGl installation tutorial}
+Im Rahmen dieses Projekts wird eine parallele Implementierung des zellulären Automaten \emph{Game of Life} von John Conway entwickelt. Das Ziel besteht darin, anhand dieses anschaulichen Problems grundlegende Konzepte des parallelen Rechnens praktisch umzusetzen und zu evaluieren. Das Game of Life eignet sich besonders gut für diesen Zweck, da der Zustand jeder Zelle ausschließlich von ihrer lokalen Nachbarschaft abhängt und somit ein hohes Maß an Datenparallelität aufweist.
+
+Zunächst wird eine sequenzielle Referenzimplementierung erstellt. Diese dient als funktionale Grundlage und als Vergleichsbasis für spätere Performanceanalysen. Darauf aufbauend werden verschiedene Parallelisierungsstrategien umgesetzt. Dazu zählen CPU-basierte Parallelisierung mit OpenMP, verteiltes Rechnen mit MPI sowie eine GPU-basierte Variante unter Verwendung von CUDA oder OpenCL. Die Abhängigkeiten, die Granularität und der Parallelisierungsgrad werden für jede dieser Technologien gezielt analysiert und bewertet.
+
+Zur Visualisierung der Simulation kommt eine interaktive OpenGL-GLUT-Darstellung zum Einsatz. Die Render-Komponente ist für die grafische Ausgabe des Gitters, die zeitgesteuerte Aktualisierung der Simulation und die Verarbeitung von Benutzereingaben zuständig. Mithilfe von Tastatureingaben kann unter anderem der sichtbare Ausschnitt des Gitters verschoben und der Zoomfaktor angepasst werden. Dadurch ist eine anschauliche Beobachtung der zeitlichen Entwicklung auch bei sehr großen Grids möglich.
+
+Das Projekt wird plattformunabhängig mit CMake gebaut. Dadurch wird eine saubere Trennung von Quellcode, Build-Konfiguration und Abhängigkeiten erreicht. Dies vereinfacht die Kompilierung auf unterschiedlichen Systemen und mit verschiedenen Compilern. Neben der funktionalen Umsetzung liegt ein besonderer Fokus auf der Messung von Laufzeiten, der Analyse der Skalierbarkeit und dem Vergleich des erzielten Speedups zwischen sequenzieller und paralleler Ausführung.
+
+In dieser Dokumentation werden der Aufbau des Projekts, die wesentlichen Design- und Implementierungsentscheidungen sowie die Ergebnisse der Leistungsanalyse beschrieben. Das Ziel besteht darin, den Transfer der theoretischen Inhalte aus der Vorlesung in eine praktische Anwendung nachvollziehbar darzustellen und die Stärken und Grenzen der eingesetzten Parallelisierungstechniken aufzuzeigen.
