@@ -46,11 +46,9 @@ jobs:
             Write-Host "Could not find extracted msmpisdk folder under $env:TEMP\nuget"
             Get-ChildItem "$env:TEMP\nuget" | Out-Host
             exit 1
-          }
-
-          $nativeRoot = Join-Path $pkg.FullName "build\native"
-          $srcInclude = Join-Path $nativeRoot "include"
-          $srcLib64   = Join-Path $nativeRoot "lib\x64"
+            }
+          $srcInclude = Join-Path $pkg.FullName "Include"
+          $srcLib64   = Join-Path $pkg.FullName "Lib\x64"
           
           Write-Host "Using package folder: $($pkg.FullName)"
           Get-ChildItem $pkg.FullName | Out-Host
