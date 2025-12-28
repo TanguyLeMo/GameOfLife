@@ -134,9 +134,11 @@ elseif(APPLE)
     find_package(GLUT)
     if(GLUT_FOUND)
         target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
-        target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIBRARIES})
-    else()
-        message(FATAL_ERROR "GLUT not found. Install with 'brew install freeglut' or enable GLFW path.")
+        find_library(GLUT_LIB NAMES glut PATHS
+                /opt/homebrew/lib
+                /usr/local/lib
+        )
+        target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIB})
     endif()
 else()
     find_package(GLUT REQUIRED)
