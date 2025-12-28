@@ -47,9 +47,25 @@ if(WIN32)
 endif()
 
 if(ENABLE_OPENMP)
-    find_package(OpenMP REQUIRED)
-    target_link_libraries(GameOfLife PRIVATE OpenMP::OpenMP_CXX)
-    target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
+    if(APPLE)
+        find_package(OpenMP QUIET)
+        find_library(LIBOMP NAMES omp PATHS
+                /opt/homebrew/opt/libomp/lib
+                /usr/local/opt/libomp/lib
+        )
+        find_path(LIBOMP_INCLUDE NAMES omp.h PATHS
+                /opt/homebrew/opt/libomp/include
+                /usr/local/opt/libomp/include
+        )
+        target_compile_options(GameOfLife PRIVATE -Xpreprocessor -fopenmp -Wno-c++11-narrowing)
+        target_include_directories(GameOfLife PRIVATE ${LIBOMP_INCLUDE})
+        target_link_libraries(GameOfLife PRIVATE ${LIBOMP})
+        target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
+    else()
+        find_package(OpenMP REQUIRED)
+        target_link_libraries(GameOfLife PRIVATE OpenMP::OpenMP_CXX)
+        target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
+    endif()
 endif()
 
 # ---------------- Optional feature: CUDA ----------------
@@ -93,6 +109,7 @@ endif()
 
 # ---------------- OpenGL and windowing libraries ----------------
 find_package(OpenGL REQUIRED)
+
 if(WIN32)
     target_link_libraries(GameOfLife
             PRIVATE
