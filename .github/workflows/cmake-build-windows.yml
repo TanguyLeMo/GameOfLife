@@ -34,17 +34,26 @@ jobs:
         shell: powershell
         run: |
           Write-Host "Installing Microsoft MPI SDK via NuGet..."
-          nuget install msmpisdk -OutputDirectory "$env:TEMP\nuget" -ExcludeVersion
+          nuget install msmpisdk -OutputDirectory "$env:TEMP\nuget"
 
-          $pkgRoot = Join-Path $env:TEMP "nuget\msmpisdk"
-          if (!(Test-Path $pkgRoot)) {
-            Write-Host "msmpisdk package folder not found at $pkgRoot"
+          # Find extracted package folder (works with and without -ExcludeVersion)
+          $pkg = Get-ChildItem "$env:TEMP\nuget" -Directory |
+                 Where-Object { $_.Name -match '^msmpisdk(\.|$)|^MSMPISDK\.' } |
+                 Sort-Object Name -Descending |
+                 Select-Object -First 1
+
+          if (!$pkg) {
+            Write-Host "Could not find extracted msmpisdk folder under $env:TEMP\nuget"
+            Get-ChildItem "$env:TEMP\nuget" | Out-Host
             exit 1
           }
 
-          $nativeRoot = Join-Path $pkgRoot "build\native"
+          $nativeRoot = Join-Path $pkg.FullName "build\native"
           $srcInclude = Join-Path $nativeRoot "include"
           $srcLib64   = Join-Path $nativeRoot "lib\x64"
+          
+          Write-Host "Using package folder: $($pkg.FullName)"
+          Get-ChildItem $pkg.FullName | Out-Host
 
           if (!(Test-Path $srcInclude)) { Write-Host "Missing include folder: $srcInclude"; exit 1 }
           if (!(Test-Path $srcLib64))   { Write-Host "Missing lib folder: $srcLib64"; exit 1 }
@@ -59,12 +68,10 @@ jobs:
           Copy-Item -Recurse -Force "$srcInclude\*" $dstInclude
           Copy-Item -Recurse -Force "$srcLib64\*"   $dstLib64
 
-          Write-Host "Mirrored msmpisdk into:"
-          Write-Host "  $dstInclude"
-          Write-Host "  $dstLib64"
-
+          Write-Host "Mirrored MS MPI SDK from $($pkg.FullName) to $dstBase"
           if (!(Test-Path (Join-Path $dstInclude "mpi.h"))) { Write-Host "mpi.h not found after copy"; exit 1 }
           if (!(Test-Path (Join-Path $dstLib64 "msmpi.lib"))) { Write-Host "msmpi.lib not found after copy"; exit 1 }
+
 
       - name: Normalize workspace path (POSIX)
         shell: bash
