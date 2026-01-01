@@ -130,23 +130,18 @@ if(WIN32)
             COMMENT "Copying OpenGL runtime DLLs to the output directory"
     )
 elseif(APPLE)
+    target_include_directories(GameOfLife PRIVATE /opt/homebrew/include)
+    target_link_directories(GameOfLife PRIVATE /opt/homebrew/lib)
+
     target_compile_definitions(GameOfLife PRIVATE GL_SILENCE_DEPRECATION)
-    find_package(GLUT)
-    if(GLUT_FOUND)
-        target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
-        target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIBRARIES})
-    else()
-        # Fallback: try Homebrew freeglut
-        find_library(GLUT_LIB NAMES glut PATHS
-                /opt/homebrew/lib
-                /usr/local/lib
-        )
-        if(GLUT_LIB)
-            target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIB})
-        else()
-            message(FATAL_ERROR "GLUT not found. Install with 'brew install freeglut' or enable GLFW path.")
-        endif()
-    endif()
+
+    set(CMAKE_FIND_FRAMEWORK NEVER)
+
+    find_package(GLUT REQUIRED)
+    target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
+    target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIBRARIES})
+
+
 else()
     find_package(GLUT REQUIRED)
     target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
