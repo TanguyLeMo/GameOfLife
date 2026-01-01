@@ -34,7 +34,12 @@ jobs:
 
       - name: Create build directory
         shell: bash
-        run: cmake -E make_directory "$WS/build"
+        run:
+          BREW_PREFIX="$(brew --prefix)"
+          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DENABLE_OPENMP=ON -DENABLE_MPI=ON \
+          -DCMAKE_PREFIX_PATH="$BREW_PREFIX"
 
       - name: Configure CMake (macOS - MPI enabled)
         shell: bash

@@ -130,12 +130,9 @@ if(WIN32)
             COMMENT "Copying OpenGL runtime DLLs to the output directory"
     )
 elseif(APPLE)
-    target_include_directories(GameOfLife PRIVATE /opt/homebrew/include)
-    target_link_directories(GameOfLife PRIVATE /opt/homebrew/lib)
-
     target_compile_definitions(GameOfLife PRIVATE GL_SILENCE_DEPRECATION)
 
-    set(CMAKE_FIND_FRAMEWORK NEVER)
+    list(APPEND CMAKE_PREFIX_PATH "/opt/homebrew" "/usr/local")
 
     find_package(GLUT REQUIRED)
     target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
