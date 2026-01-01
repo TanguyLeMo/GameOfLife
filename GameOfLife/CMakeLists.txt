@@ -132,12 +132,19 @@ if(WIN32)
 elseif(APPLE)
     target_compile_definitions(GameOfLife PRIVATE GL_SILENCE_DEPRECATION)
 
-    list(APPEND CMAKE_PREFIX_PATH "/opt/homebrew" "/usr/local")
-
-    find_package(GLUT REQUIRED)
-    target_include_directories(GameOfLife PRIVATE ${GLUT_INCLUDE_DIR})
-    target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${GLUT_LIBRARIES})
-
+    # Prefer Homebrew freeglut so <GL/glut.h> works
+    find_path(FREEGLUT_INCLUDE_DIR
+            NAMES GL/glut.h
+            PATHS /opt/homebrew/include /usr/local/include
+            NO_DEFAULT_PATH
+    )
+    find_library(FREEGLUT_LIBRARY
+            NAMES freeglut glut
+            PATHS /opt/homebrew/lib /usr/local/lib
+            NO_DEFAULT_PATH
+    )
+    target_include_directories(GameOfLife PRIVATE ${FREEGLUT_INCLUDE_DIR})
+    target_link_libraries(GameOfLife PRIVATE OpenGL::GL ${FREEGLUT_LIBRARY})
 
 else()
     find_package(GLUT REQUIRED)
