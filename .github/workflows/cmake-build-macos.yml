@@ -43,7 +43,14 @@ jobs:
 
       - name: Configure CMake (macOS - MPI enabled)
         shell: bash
-        run: cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DENABLE_OPENMP=ON -DENABLE_MPI=ON
+        run:
+          BREW_PREFIX="$(brew --prefix)"
+          cmake -S "$WS/GameOfLife" -B "$WS/build" -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DENABLE_OPENMP=ON \
+          -DENABLE_MPI=ON \
+          -DENABLE_CUDA=OFF \
+          -DCMAKE_PREFIX_PATH="$BREW_PREFIX"
 
       - name: Build project
         shell: bash

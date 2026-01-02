@@ -79,6 +79,23 @@ jobs:
         shell: bash
         run: cmake -E make_directory "$WS/build"
 
+      - name: Install dependencies (Windows)
+        run: |
+          choco install cmake ninja -y
+        shell: powershell
+
+      - name: Install CUDA Toolkit
+        uses: Jimver/cuda-toolkit@v0.2.16
+        with:
+          cuda: "12.3.0"
+          method: "network"
+
+      - name: Verify CUDA
+        shell: bash
+        run: |
+          nvcc --version
+          echo "CUDA_PATH=$CUDA_PATH"
+
       - name: Configure CMake (Windows)
         shell: bash
         run: |
