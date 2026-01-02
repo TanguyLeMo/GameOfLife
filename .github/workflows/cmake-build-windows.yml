@@ -30,41 +30,74 @@ jobs:
         run: |
           choco install cmake ninja -y
 
-      - name: Install CUDA Toolkit (nvcc)
+      - name: Install CUDA Toolkit (nvcc) - Windows
         shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
-        
-          # Choose version you want
-          $cudaVersion = "12.3.0"
           
-          # NVIDIA local installer URL (network installer)
+          $cudaVersion = "12.3.0"
           $url = "https://developer.download.nvidia.com/compute/cuda/$cudaVersion/network_installers/cuda_$($cudaVersion)_windows_network.exe"
           $installer = "$env:RUNNER_TEMP\cuda_installer.exe"
-  
+          $log = "$env:RUNNER_TEMP\cuda_install.log"
+          
           Write-Host "Downloading CUDA installer from: $url"
           Invoke-WebRequest -Uri $url -OutFile $installer
           
-          # Install only required components (no driver, no Nsight)
-          # nvcc + runtime + headers; adjust if you need more
+          # Install (silent) - try minimal compiler-related components
+          # Note: component IDs can change; we log to diagnose.
           $args = @(
             "-s",
-            "nvcc_12.3",
-            "cudart_12.3",
-            "cuda_nvrtc_12.3",
-            "cuda_cccl_12.3"
+            "-log=$log",
+            "nvcc_$($cudaVersion.Substring(0,4).Replace('.','_'))",     # try versioned id
+            "cudart_$($cudaVersion.Substring(0,4).Replace('.','_'))",
+            "cuda_cccl_$($cudaVersion.Substring(0,4).Replace('.','_'))"
           )
           
           Write-Host "Running CUDA installer..."
-          Start-Process -FilePath $installer -ArgumentList $args -Wait -NoNewWindow
+          $p = Start-Process -FilePath $installer -ArgumentList $args -Wait -PassThru -NoNewWindow
+          Write-Host "Installer exit code: $($p.ExitCode)"
           
-          # Add nvcc to PATH for following steps
-          $cudaPath = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.3"
-          echo "CUDA_PATH=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
-          echo "$cudaPath\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          # Common install root
+          $root = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA"
+          if (!(Test-Path $root)) {
+            Write-Host "CUDA root not found at: $root"
+            if (Test-Path $log) { Write-Host "---- CUDA installer log ----"; Get-Content $log -Tail 200 }
+            exit 1
+          }
+          
+          # Pick newest installed v* folder (e.g. v12.3, v12.4, etc.)
+          $cudaDir = Get-ChildItem $root -Directory -Filter "v*" |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+          
+          if (!$cudaDir) {
+            Write-Host "No CUDA v* folder found under $root"
+            Get-ChildItem $root | Out-Host
+            if (Test-Path $log) { Write-Host "---- CUDA installer log ----"; Get-Content $log -Tail 200 }
+            exit 1
+          }
+          
+          $cudaPath = $cudaDir.FullName
+          $nvcc = Join-Path $cudaPath "bin\nvcc.exe"
+          
+          Write-Host "Detected CUDA_PATH: $cudaPath"
+          if (!(Test-Path $nvcc)) {
+            Write-Host "nvcc not found at: $nvcc"
+            Write-Host "Listing bin directory (if present):"
+            if (Test-Path (Join-Path $cudaPath "bin")) { Get-ChildItem (Join-Path $cudaPath "bin") | Select-Object Name | Out-Host }
+            if (Test-Path $log) { Write-Host "---- CUDA installer log ----"; Get-Content $log -Tail 200 }
+            exit 1
+          }
+          
+          # Export for next steps
+          "CUDA_PATH=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $cudaBin = Join-Path $cudaPath "bin"
+          $cudaLib = Join-Path $cudaPath "lib\x64"
+          $cudaInclude = Join-Path $cudaPath "include"
+          $cudaBin | Out-File -FilePath $env:GITHUB_PATH -Append
           
           # Verify
-          & "$cudaPath\bin\nvcc.exe" --version
+          & $nvcc --version
 
       - name: Verify CUDA
         shell: bash
