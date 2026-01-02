@@ -14,110 +14,95 @@ on:
 
 jobs:
   build-windows:
-    runs-on: windows-2019
+    runs-on: windows-latest
 
     steps:
       - name: Checkout code
-        shell: bash
         run: |
           git init
           git remote add origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
           git fetch origin ${{ github.ref }}
           git checkout FETCH_HEAD
+        shell: bash
 
       - name: Install dependencies (Windows)
-        shell: powershell
         run: |
           choco install cmake ninja -y
+        shell: powershell
 
-      - name: Install CUDA Toolkit (nvcc) - Windows
+      - name: Install Microsoft MPI via NuGet
         shell: powershell
         run: |
-          $ErrorActionPreference = "Stop"
-          
-          $cudaVersion = "12.3.0"
-          $url = "https://developer.download.nvidia.com/compute/cuda/$cudaVersion/network_installers/cuda_$($cudaVersion)_windows_network.exe"
-          $installer = "$env:RUNNER_TEMP\cuda_installer.exe"
-          $log = "$env:RUNNER_TEMP\cuda_install.log"
-          
-          Write-Host "Downloading CUDA installer from: $url"
-          Invoke-WebRequest -Uri $url -OutFile $installer
-          
-          # Install (silent) - try minimal compiler-related components
-          # Note: component IDs can change; we log to diagnose.
-          $args = @(
-            "-s",
-            "-log=$log",
-            "nvcc_$($cudaVersion.Substring(0,4).Replace('.','_'))",     # try versioned id
-            "cudart_$($cudaVersion.Substring(0,4).Replace('.','_'))",
-            "cuda_cccl_$($cudaVersion.Substring(0,4).Replace('.','_'))"
-          )
-          
-          Write-Host "Running CUDA installer..."
-          $p = Start-Process -FilePath $installer -ArgumentList $args -Wait -PassThru -NoNewWindow
-          Write-Host "Installer exit code: $($p.ExitCode)"
-          
-          # Common install root
-          $root = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA"
-          if (!(Test-Path $root)) {
-            Write-Host "CUDA root not found at: $root"
-            if (Test-Path $log) { Write-Host "---- CUDA installer log ----"; Get-Content $log -Tail 200 }
-            exit 1
-          }
-          
-          # Pick newest installed v* folder (e.g. v12.3, v12.4, etc.)
-          $cudaDir = Get-ChildItem $root -Directory -Filter "v*" |
-            Sort-Object Name -Descending |
-            Select-Object -First 1
-          
-          if (!$cudaDir) {
-            Write-Host "No CUDA v* folder found under $root"
-            Get-ChildItem $root | Out-Host
-            if (Test-Path $log) { Write-Host "---- CUDA installer log ----"; Get-Content $log -Tail 200 }
-            exit 1
-          }
-          
-          $cudaPath = $cudaDir.FullName
-          $nvcc = Join-Path $cudaPath "bin\nvcc.exe"
-          
-          Write-Host "Detected CUDA_PATH: $cudaPath"
-          if (!(Test-Path $nvcc)) {
-            Write-Host "nvcc not found at: $nvcc"
-            Write-Host "Listing bin directory (if present):"
-            if (Test-Path (Join-Path $cudaPath "bin")) { Get-ChildItem (Join-Path $cudaPath "bin") | Select-Object Name | Out-Host }
-            if (Test-Path $log) { Write-Host "---- CUDA installer log ----"; Get-Content $log -Tail 200 }
-            exit 1
-          }
-          
-          # Export for next steps
-          "CUDA_PATH=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
-          $cudaBin = Join-Path $cudaPath "bin"
-          $cudaLib = Join-Path $cudaPath "lib\x64"
-          $cudaInclude = Join-Path $cudaPath "include"
-          $cudaBin | Out-File -FilePath $env:GITHUB_PATH -Append
-          
-          # Verify
-          & $nvcc --version
+          Write-Host "Installing Microsoft MPI SDK via NuGet..."
+          nuget install msmpisdk -OutputDirectory "$env:TEMP\nuget"
 
-      - name: Verify CUDA
-        shell: bash
-        run: |
-          nvcc --version
-          echo "CUDA_PATH=$CUDA_PATH"
+          # Find extracted package folder (works with and without -ExcludeVersion)
+          $pkg = Get-ChildItem "$env:TEMP\nuget" -Directory |
+                 Where-Object { $_.Name -match '^msmpisdk(\.|$)|^MSMPISDK\.' } |
+                 Sort-Object Name -Descending |
+                 Select-Object -First 1
+
+          if (!$pkg) {
+            Write-Host "Could not find extracted msmpisdk folder under $env:TEMP\nuget"
+            Get-ChildItem "$env:TEMP\nuget" | Out-Host
+            exit 1
+            }
+          $srcInclude = Join-Path $pkg.FullName "Include"
+          $srcLib64   = Join-Path $pkg.FullName "Lib\x64"
+          
+          Write-Host "Using package folder: $($pkg.FullName)"
+          Get-ChildItem $pkg.FullName | Out-Host
+
+          if (!(Test-Path $srcInclude)) { Write-Host "Missing include folder: $srcInclude"; exit 1 }
+          if (!(Test-Path $srcLib64))   { Write-Host "Missing lib folder: $srcLib64"; exit 1 }
+
+          $dstBase    = "C:\Program Files (x86)\Microsoft SDKs\MPI"
+          $dstInclude = Join-Path $dstBase "Include"
+          $dstLib64   = Join-Path $dstBase "Lib\x64"
+
+          New-Item -ItemType Directory -Force -Path $dstInclude | Out-Null
+          New-Item -ItemType Directory -Force -Path $dstLib64   | Out-Null
+
+          Copy-Item -Recurse -Force "$srcInclude\*" $dstInclude
+          Copy-Item -Recurse -Force "$srcLib64\*"   $dstLib64
+
+          Write-Host "Mirrored MS MPI SDK from $($pkg.FullName) to $dstBase"
+          if (!(Test-Path (Join-Path $dstInclude "mpi.h"))) { Write-Host "mpi.h not found after copy"; exit 1 }
+          if (!(Test-Path (Join-Path $dstLib64 "msmpi.lib"))) { Write-Host "msmpi.lib not found after copy"; exit 1 }
+
 
       - name: Normalize workspace path (POSIX)
         shell: bash
         run: echo "WS=${GITHUB_WORKSPACE//\\/\/}" >> $GITHUB_ENV
 
+      - name: Create build directory
+        shell: bash
+        run: cmake -E make_directory "$WS/build"
+
       - name: Configure CMake (Windows)
         shell: bash
         run: |
           cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DENABLE_OPENMP=ON \
-            -DENABLE_MPI=ON \
-            -DENABLE_CUDA=ON
+          -DCMAKE_BUILD_TYPE=Release \
+          -DENABLE_OPENMP=ON \
+          -DENABLE_MPI=ON \
+          -DENABLE_CUDA=OFF
 
       - name: Build project
         shell: bash
-        run: cmake --build "$WS/build" --verbose
+        run: cmake --build "$WS/build" --config Release --verbose
+
+      - name: Verify executable was created
+        shell: bash
+        run: |
+          WS_POSIX="$WS"
+          if [[ -f "$WS_POSIX/build/GameOfLife.exe" ]]; then
+            echo "✓ GameOfLife.exe created (single-config)"
+          elif [[ -f "$WS_POSIX/build/Release/GameOfLife.exe" ]]; then
+            echo "✓ GameOfLife.exe created (multi-config)"
+          else
+            echo "✗ GameOfLife.exe NOT found";
+            echo "Contents of build dir:";
+            ls -la "$WS_POSIX/build" || true;
+            exit 1
+          fi
