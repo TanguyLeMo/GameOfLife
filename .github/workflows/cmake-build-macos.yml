@@ -43,7 +43,7 @@ jobs:
 
       - name: Configure CMake (macOS - MPI enabled)
         shell: bash
-        run:
+        run: |
           BREW_PREFIX="$(brew --prefix)"
           cmake -S "$WS/GameOfLife" -B "$WS/build" -G Ninja \
           -DCMAKE_BUILD_TYPE=Release \
