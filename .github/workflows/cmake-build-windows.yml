@@ -30,12 +30,41 @@ jobs:
         run: |
           choco install cmake ninja -y
 
-      - name: Install CUDA Toolkit (nvcc only)
-        uses: Jimver/cuda-toolkit@v0.2.30
-        with:
-          cuda: "12.3.0"
-          method: "network"
-          sub-packages: '["nvcc","cudart"]'
+      - name: Install CUDA Toolkit (nvcc)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+        
+          # Choose version you want
+          $cudaVersion = "12.3.0"
+          
+          # NVIDIA local installer URL (network installer)
+          $url = "https://developer.download.nvidia.com/compute/cuda/$cudaVersion/network_installers/cuda_$($cudaVersion)_windows_network.exe"
+          $installer = "$env:RUNNER_TEMP\cuda_installer.exe"
+  
+          Write-Host "Downloading CUDA installer from: $url"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          
+          # Install only required components (no driver, no Nsight)
+          # nvcc + runtime + headers; adjust if you need more
+          $args = @(
+            "-s",
+            "nvcc_12.3",
+            "cudart_12.3",
+            "cuda_nvrtc_12.3",
+            "cuda_cccl_12.3"
+          )
+          
+          Write-Host "Running CUDA installer..."
+          Start-Process -FilePath $installer -ArgumentList $args -Wait -NoNewWindow
+          
+          # Add nvcc to PATH for following steps
+          $cudaPath = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.3"
+          echo "CUDA_PATH=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "$cudaPath\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          
+          # Verify
+          & "$cudaPath\bin\nvcc.exe" --version
 
       - name: Verify CUDA
         shell: bash
