@@ -208,6 +208,9 @@ void GameState::next_generation()
     const int32_t cols = board[0].size();
     int32_t rank;
     callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
+    int num_procs;
+    callMPI(MPI_Comm_size(MPI_COMM_WORLD, &num_procs));
+    int master_rank = num_procs - 1;
 #ifdef DEBUG
     std::cout << "(" << rank << ") Board size: " << rows << " x " << cols << std::endl;
 #endif
@@ -370,7 +373,7 @@ void GameState::next_generation()
                         }
                     }
                 }
-                if (proc_h * num_proc_w + proc_w == 0)
+                if (proc_h * num_proc_w + proc_w == master_rank)
                 {
                     const int32_t inner_rows = snip_rows - 2;
                     const int32_t inner_cols = snip_cols - 2;
@@ -409,8 +412,10 @@ void GameState::next_generation()
 
         for (int32_t proc_h = 0; proc_h < num_proc_h; proc_h++)
         {
-            for (int32_t proc_w = proc_h == 0 ? 1 : 0; proc_w < num_proc_w; proc_w++)
+            for (int32_t proc_w = 0; proc_w < num_proc_w; proc_w++)
             {
+                if (proc_h * num_proc_w + proc_w == master_rank)
+                    continue; // Skip master process
                 int32_t start_row = proc_h * chunk_height;
                 int32_t end_row = start_row + chunk_height;
                 int32_t start_col = proc_w * chunk_width;
