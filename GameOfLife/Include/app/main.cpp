@@ -67,7 +67,7 @@ int main(int argc, char **argv)
 		// size of each cell in pixels
 		constexpr std::uint32_t pixel_size = 2;
 		// refresh rate in milliseconds
-		constexpr std::uint32_t refresh_rate = 50;
+		constexpr std::uint32_t refresh_rate = 500;
 		// probability of a cell being alive at start (0-100)
 		constexpr std::uint32_t alive_prob = 30;
 		// scaling factor for window size
@@ -126,8 +126,6 @@ int main(int argc, char **argv)
 			std::cout << "(" << rank << ") sent dim: " << dim[0] << " x " << dim[1] << std::endl;
 #endif
 			MPI_Request request;
-			callMPI(MPI_Isend(dim, 2, MPI_UINT32_T, 0, 0, MPI_COMM_WORLD, &request));
-			callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
 #ifdef DEBUG
 			std::cout << "(" << rank << ") Sending new board snipped data to master process..." << std::endl;
 #endif

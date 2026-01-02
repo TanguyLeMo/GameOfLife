@@ -1,17 +1,27 @@
 ﻿cmake_minimum_required(VERSION 3.24)
-project(GameOfLife LANGUAGES CXX)
+
+option(ENABLE_CUDA   "Build with CUDA support" ON)
+option(ENABLE_OPENMP "Enable OpenMP" ON)
+option(ENABLE_MPI    "Enable MPI" ON)
+
+# this needs to be so early to ensure proper CUDA support
+if(ENABLE_CUDA)
+set(CMAKE_CUDA_STANDARD 20)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_ARCHITECTURES 86)
+    project(GameOfLife LANGUAGES CXX CUDA)
+else()
+    project(GameOfLife LANGUAGES CXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(ENABLE_CUDA   "Build with CUDA support" OFF)
-option(ENABLE_OPENMP "Enable OpenMP" ON)
-option(ENABLE_MPI    "Enable MPI" ON)
-
 add_executable(GameOfLife
         Include/app/main.cpp
         src/GameState.cpp
+        src/GameState.cu
         src/Render.cpp
         Include/GameOfLife/mpi_func.h
 )
@@ -23,7 +33,8 @@ target_include_directories(GameOfLife
 
 if(MSVC)
     target_compile_definitions(GameOfLife PRIVATE _CONSOLE)
-    target_compile_options(GameOfLife PRIVATE /W3 /sdl /permissive-)
+    # MSVC flags for C++ only (not CUDA)
+    target_compile_options(GameOfLife PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W3> $<$<COMPILE_LANGUAGE:CXX>:/sdl> $<$<COMPILE_LANGUAGE:CXX>:/permissive->)
 endif()
 
 # ---------------- Windows OpenGL third party package (NuGet style) ----------------
@@ -68,7 +79,6 @@ endif()
 
 # ---------------- Optional feature: CUDA ----------------
 if(ENABLE_CUDA)
-    enable_language(CUDA)
     find_package(CUDAToolkit QUIET)
 
     if(NOT CUDAToolkit_FOUND)
