@@ -32,25 +32,16 @@ jobs:
         shell: bash
         run: echo "WS=${GITHUB_WORKSPACE//\\/\/}" >> $GITHUB_ENV
 
-      - name: Create build directory
-        shell: bash
-        run:
-          BREW_PREFIX="$(brew --prefix)"
-          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" \
-          -DCMAKE_BUILD_TYPE=Release \
-          -DENABLE_OPENMP=ON -DENABLE_MPI=ON \
-          -DCMAKE_PREFIX_PATH="$BREW_PREFIX"
-
-      - name: Configure CMake (macOS - MPI enabled)
+      - name: Configure CMake (macOS)
         shell: bash
         run: |
           BREW_PREFIX="$(brew --prefix)"
           cmake -S "$WS/GameOfLife" -B "$WS/build" -G Ninja \
-          -DCMAKE_BUILD_TYPE=Release \
-          -DENABLE_OPENMP=ON \
-          -DENABLE_MPI=ON \
-          -DENABLE_CUDA=OFF \
-          -DCMAKE_PREFIX_PATH="$BREW_PREFIX"
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_OPENMP=ON \
+            -DENABLE_MPI=ON \
+            -DENABLE_CUDA=OFF \
+            -DCMAKE_PREFIX_PATH="$BREW_PREFIX"
 
       - name: Build project
         shell: bash
