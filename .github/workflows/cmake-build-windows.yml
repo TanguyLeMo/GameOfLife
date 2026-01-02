@@ -31,20 +31,45 @@ jobs:
         shell: powershell
 
       - name: Install Microsoft MPI via NuGet
+        shell: powershell
         run: |
           Write-Host "Installing Microsoft MPI SDK via NuGet..."
           nuget install msmpisdk -OutputDirectory "$env:TEMP\nuget"
 
-          $mpiDir = Get-ChildItem "$env:TEMP\nuget" -Filter "msmpisdk*" -Directory | Select-Object -First 1
-          if ($mpiDir) {
-            $mpiPath = $mpiDir.FullName
-            Write-Host "MPI SDK downloaded to: $mpiPath"
-            echo "MPI_DIR=$mpiPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          } else {
-            Write-Host "Failed to download MPI SDK"
+          # Find extracted package folder (works with and without -ExcludeVersion)
+          $pkg = Get-ChildItem "$env:TEMP\nuget" -Directory |
+                 Where-Object { $_.Name -match '^msmpisdk(\.|$)|^MSMPISDK\.' } |
+                 Sort-Object Name -Descending |
+                 Select-Object -First 1
+
+          if (!$pkg) {
+            Write-Host "Could not find extracted msmpisdk folder under $env:TEMP\nuget"
+            Get-ChildItem "$env:TEMP\nuget" | Out-Host
             exit 1
-          }
-        shell: powershell
+            }
+          $srcInclude = Join-Path $pkg.FullName "Include"
+          $srcLib64   = Join-Path $pkg.FullName "Lib\x64"
+          
+          Write-Host "Using package folder: $($pkg.FullName)"
+          Get-ChildItem $pkg.FullName | Out-Host
+
+          if (!(Test-Path $srcInclude)) { Write-Host "Missing include folder: $srcInclude"; exit 1 }
+          if (!(Test-Path $srcLib64))   { Write-Host "Missing lib folder: $srcLib64"; exit 1 }
+
+          $dstBase    = "C:\Program Files (x86)\Microsoft SDKs\MPI"
+          $dstInclude = Join-Path $dstBase "Include"
+          $dstLib64   = Join-Path $dstBase "Lib\x64"
+
+          New-Item -ItemType Directory -Force -Path $dstInclude | Out-Null
+          New-Item -ItemType Directory -Force -Path $dstLib64   | Out-Null
+
+          Copy-Item -Recurse -Force "$srcInclude\*" $dstInclude
+          Copy-Item -Recurse -Force "$srcLib64\*"   $dstLib64
+
+          Write-Host "Mirrored MS MPI SDK from $($pkg.FullName) to $dstBase"
+          if (!(Test-Path (Join-Path $dstInclude "mpi.h"))) { Write-Host "mpi.h not found after copy"; exit 1 }
+          if (!(Test-Path (Join-Path $dstLib64 "msmpi.lib"))) { Write-Host "msmpi.lib not found after copy"; exit 1 }
+
 
       - name: Normalize workspace path (POSIX)
         shell: bash
@@ -54,15 +79,11 @@ jobs:
         shell: bash
         run: cmake -E make_directory "$WS/build"
 
-      - name: Configure CMake (Windows - MPI enabled)
+      - name: Configure CMake (Windows)
         shell: bash
         run: |
           cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" \
-            -DCMAKE_BUILD_TYPE=Release -DENABLE_OPENMP=ON -DENABLE_MPI=ON \
-            -DMPI_HOME="$MPI_DIR" \
-            -DMPI_INCLUDE_DIR="$MPI_DIR/include" \
-            -DMPI_LIBRARY="$MPI_DIR/lib/x64/msmpi.lib"
-
+            -DCMAKE_BUILD_TYPE=Release -DENABLE_OPENMP=ON -DENABLE_MPI=ON
       - name: Build project
         shell: bash
         run: cmake --build "$WS/build" --config Release --verbose
