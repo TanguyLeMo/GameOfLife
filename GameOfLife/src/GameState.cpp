@@ -380,7 +380,7 @@ void GameState::next_generation()
         }
     }
 #endif
-    board = newBoard;
+    board = std::move(newBoard);
     barrier();
 }
 
