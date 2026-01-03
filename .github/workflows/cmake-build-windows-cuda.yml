@@ -25,7 +25,20 @@ jobs:
           git checkout FETCH_HEAD
         shell: bash
 
+      - name: Cache Chocolatey packages
+        id: cache-choco
+        uses: actions/cache@v3
+        with:
+          path: |
+            C:\ProgramData\chocolatey\lib
+            C:\Program Files\CMake
+            C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA
+          key: ${{ runner.os }}-choco-cmake-cuda-${{ hashFiles('.github/workflows/cmake-build-windows-cuda.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-choco-cmake-cuda-
+
       - name: Install dependencies (Windows + CUDA)
+        if: steps.cache-choco.outputs.cache-hit != 'true'
         run: |
           choco install cmake cuda -y
         shell: powershell
