@@ -30,8 +30,16 @@ jobs:
           choco install cmake cuda -y
         shell: powershell
 
-      - name: Setup Visual Studio Build Tools
-        uses: microsoft/setup-msbuild@v2
+      - name: Setup MSVC environment
+        shell: powershell
+        run: |
+          $vsPath = & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          if ($vsPath) {
+            Write-Host "Found Visual Studio at: $vsPath"
+            echo "VS_PATH=$vsPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          } else {
+            Write-Host "Visual Studio not found, using default Windows SDK"
+          }
 
       - name: Install Microsoft MPI via NuGet
         shell: powershell
