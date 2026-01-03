@@ -92,6 +92,9 @@ jobs:
           Write-Host "Using CUDA from: $cudaPath"
 
           "CUDA_PATH=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CUDAToolkit_ROOT=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CUDACXX=$cudaPath\bin\nvcc.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CudaToolkitDir=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
           "$cudaPath\bin"       | Out-File -FilePath $env:GITHUB_PATH -Append
           "$cudaPath\libnvvp"   | Out-File -FilePath $env:GITHUB_PATH -Append
 
@@ -111,6 +114,8 @@ jobs:
         shell: bash
         run: |
           cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Visual Studio 17 2022" -A x64 \
+          -DCMAKE_CUDA_COMPILER="$CUDA_PATH/bin/nvcc.exe" \
+          -DCUDAToolkit_ROOT="$CUDA_PATH" \
           -DCUDA_TOOLKIT_ROOT_DIR="$CUDA_PATH" \
           -DENABLE_OPENMP=ON \
           -DENABLE_MPI=ON \
