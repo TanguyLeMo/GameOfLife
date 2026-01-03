@@ -27,8 +27,11 @@ jobs:
 
       - name: Install dependencies (Windows + CUDA)
         run: |
-          choco install cmake ninja cuda -y
+          choco install cmake cuda -y
         shell: powershell
+
+      - name: Setup Visual Studio Build Tools
+        uses: microsoft/setup-msbuild@v2
 
       - name: Install Microsoft MPI via NuGet
         shell: powershell
@@ -99,13 +102,10 @@ jobs:
       - name: Configure CMake (Windows - CUDA enabled)
         shell: bash
         run: |
-          BUILD_TYPE="${{ github.event.inputs.build_type || 'Release' }}"
-          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" \
-          -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Visual Studio 17 2022" -A x64 \
           -DENABLE_OPENMP=ON \
           -DENABLE_MPI=ON \
-          -DENABLE_CUDA=ON \
-          -DCMAKE_CUDA_COMPILER="${CUDA_PATH:-/usr/local/cuda}/bin/nvcc"
+          -DENABLE_CUDA=ON
 
       - name: Build project
         shell: bash
