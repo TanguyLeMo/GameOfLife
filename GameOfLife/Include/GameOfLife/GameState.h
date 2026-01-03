@@ -25,7 +25,7 @@ private:
     Render &render;
     long generation;
     std::vector<TIME_DELTA_DURATION_TYPE> time_delta;
-    int pixel_sized;
+    int pixel_size;
     int refresh_rate;
 
     // int count_live_neighbors(int row, int col) const;
