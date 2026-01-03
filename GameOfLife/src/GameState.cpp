@@ -1,6 +1,6 @@
 #include "../Include/GameOfLife/GameState.h"
 #include "../Include/GameOfLife/mpi_func.h"
-#include "../Include/GameOfLife/debug.h"
+#include "../Include/GameOfLife/cuda_utils.h"
 
 #include <iostream>
 #include <vector>
@@ -77,7 +77,7 @@ void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t c
 GameState::GameState(const uint32_t rows, const uint32_t cols, uint32_t num_proc_h, uint32_t num_proc_w, const uint32_t pixel_size, const uint32_t refresh_rate, const uint32_t aliveProb, const bool circular, Render &render)
     : circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate), num_proc_h(num_proc_h), num_proc_w(num_proc_w)
 {
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
     std::cout << "----------------------------------------" << std::endl;
     std::cout << "Initializing GameState with random board..." << std::endl;
     std::cout << "Board size: " << rows << " x " << cols << std::endl;
@@ -198,14 +198,14 @@ void GameState::next_generation()
     const int32_t cols = board[0].size();
     int32_t rank;
     callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
     std::cout << "(" << rank << ") Board size: " << rows << " x " << cols << std::endl;
 #endif
     std::vector<std::vector<unsigned char>> newBoard = board;
     const auto start = std::chrono::system_clock::now();
     int32_t chunk_height = rows / num_proc_h;
     int32_t chunk_width = cols / num_proc_w;
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
     std::cout << "chunk_height: " << chunk_height << ", chunk_width: " << chunk_width << std::endl;
 #endif
     const int32_t snip_rows_default = chunk_height + 2;
@@ -222,7 +222,7 @@ void GameState::next_generation()
             int32_t end_row = start_row + snip_rows; // exclusive
             int32_t end_col = start_col + snip_cols; // exclusive
             unsigned char *board_snipped = (unsigned char *)malloc(snip_rows * snip_cols * sizeof(unsigned char));
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
             std::cout << "(" << rank << ") Snipping board for process " << proc_h * num_proc_w + proc_w << " from (start_row: " << start_row << ", start_col: " << start_col << ") to (end_row: " << end_row << ", end_col: " << end_col << ")..." << std::endl;
 #endif
 #pragma omp parallel for collapse(2)
@@ -230,7 +230,7 @@ void GameState::next_generation()
             {
                 for (int32_t c = start_col; c < end_col; ++c)
                 {
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
                     std::cout << "(" << rank << ") coppying board[" << r << "][" << c << "] to snipped..." << std::endl;
 #endif
                     const int32_t snipped_idx_row = r - start_row;
@@ -247,7 +247,7 @@ void GameState::next_generation()
                         else
                             board_snipped[snipped_idx_row * snip_cols + snipped_idx_col] = board[board_idx_row][board_idx_col];
                     }
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
                     std::cout << "(" << rank << ") board(" << board_idx_row << ")(" << board_idx_col << ") = " << board[board_idx_row][board_idx_col] << std::endl;
                     std::cout << "(" << rank << ") snipped(" << snipped_idx_row << ")(" << snipped_idx_col << ")" << std::endl;
                     std::cout << "(" << rank << ") snipped[" << snipped_idx_row << "][" << snipped_idx_col << "] = " << board_snipped[snipped_idx_row * (chunk_width + 2) + snipped_idx_col] << std::endl;
@@ -273,13 +273,13 @@ void GameState::next_generation()
             }
             else
             {
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
                 std::cout << "(" << rank << ") Sending dim data to worker process " << proc_h * num_proc_w + proc_w << "..." << std::endl;
 #endif
                 MPI_Request request;
                 callMPI(MPI_Isend(dim, 2, MPI_UINT32_T, proc_h * num_proc_w + proc_w, 0, MPI_COMM_WORLD, &request));
                 callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
                 std::cout << "(" << rank << ") Sending board snipped data to worker process " << proc_h * num_proc_w + proc_w << "..." << std::endl;
 #endif
                 callMPI(MPI_Isend(board_snipped, snip_rows * snip_cols, MPI_UNSIGNED_CHAR, proc_h * num_proc_w + proc_w, 0, MPI_COMM_WORLD, &request));
@@ -298,7 +298,7 @@ void GameState::next_generation()
             int32_t end_col = start_col + chunk_width;
             uint32_t dim[2];
             callMPI(MPI_Recv(dim, 2, MPI_UINT32_T, proc_h * num_proc_w + proc_w, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
             std::cout << "(" << rank << ") init receive board (hxw): " << (end_row - start_row) << " x " << (end_col - start_col) << std::endl;
             std::cout << "(" << rank << ") Receiving dim data from worker process " << proc_h * num_proc_w + proc_w << "..." << std::endl;
             std::cout << "(" << rank << ") Received dim: " << dim[0] << " x " << dim[1] << std::endl;
@@ -316,7 +316,7 @@ void GameState::next_generation()
                     newBoard[start_row + r][start_col + c] = new_board_snipped[r * inner_cols + c];
                 }
             }
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
             std::cout << "(" << rank << ") " << "Updated newBoard with data from worker process " << proc_h * num_proc_w + proc_w << std::endl;
 #endif
             free(new_board_snipped);
@@ -444,7 +444,7 @@ void GameState::save_frame(const std::string filename, int32_t height, int32_t w
 
 static uint32_t count_live_neighbors_worker(unsigned char *board, const uint32_t row, const uint32_t col, const uint32_t cols)
 {
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
     int rank;
     callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
     std::cout << "(" << rank << ") Counting live neighbors for cell (" << row << ", " << col << "):" << std::endl;
@@ -456,13 +456,13 @@ static uint32_t count_live_neighbors_worker(unsigned char *board, const uint32_t
         {
             if (r == row && c == col)
                 continue;
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
             std::cout << "(" << rank << ") board[" << r << "][" << c << "] = " << board[r * cols + c] << std::endl;
 #endif
             live_count += board[r * cols + c] ? 1 : 0;
         }
     }
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
     std::cout << "(" << rank << ") Total live neighbors for cell (" << row << ", " << col << "): " << live_count << std::endl;
 #endif
     return live_count;
