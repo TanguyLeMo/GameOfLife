@@ -1,7 +1,7 @@
 #include "../GameOfLife/GameState.h"
 #include "../GameOfLife/Render.h"
 #include "../GameOfLife/mpi_func.h"
-#include "../GameOfLife/debug.h"
+#include "../GameOfLife/cuda_utils.h"
 
 #include <iostream>
 #include <fstream>
@@ -26,27 +26,27 @@ int main(int argc, char **argv)
     std::uint32_t num_proc_h = 1;
     for (std::uint32_t test_num_proc_h = 1; test_num_proc_h <= num_procs / 2; test_num_proc_h++)
     {
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
       std::cout << "Trying test_num_proc_h = " << test_num_proc_h << std::endl;
 #endif
       if (num_procs % test_num_proc_h == 0)
       {
         num_proc_h = test_num_proc_h;
         num_proc_w = num_procs / num_proc_h;
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
         std::cout << "Found factor: " << num_proc_h << std::endl;
         std::cout << "Corresponding num_proc_w = " << num_proc_w << std::endl;
 #endif
         if (num_proc_w <= num_proc_h)
         {
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
           std::cout << "Using num_proc_h = " << num_proc_h << ", num_proc_w = " << num_proc_w << std::endl;
 #endif
           break;
         }
       }
     }
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
     std::cout << "Determined num_proc_h = " << num_proc_h << ", num_proc_w = " << num_proc_w << std::endl;
 #endif
     if (num_proc_h * num_proc_w != num_procs)
@@ -56,7 +56,7 @@ int main(int argc, char **argv)
       MPI_Finalize();
       exit(1);
     }
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
     std::cout << "Using " << num_proc_h << " processes in height and " << num_proc_w << " processes in width." << std::endl;
     std::cout << "Master process is running." << std::endl;
 #endif
@@ -95,19 +95,19 @@ int main(int argc, char **argv)
       unsigned char *board_snipped;
       unsigned char *new_board_snipped;
       int *dim = new int[2];
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
       std::cout << "(" << rank << ") Worker process with rank " << rank << " is running." << std::endl;
       std::cout << "(" << rank << ") Waiting for dim data from master process..." << std::endl;
 #endif
       callMPI(MPI_Recv(dim, 2, MPI_UINT32_T, master_rank, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
       board_snipped = (unsigned char *)malloc(dim[0] * dim[1] * sizeof(unsigned char));
       new_board_snipped = (unsigned char *)malloc((dim[0] - 2) * (dim[1] - 2) * sizeof(unsigned char));
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
       std::cout << "(" << rank << ") Received dim: " << dim[0] << " x " << dim[1] << std::endl;
       std::cout << "(" << rank << ") Receiving board snipped data from master process..." << std::endl;
 #endif
       callMPI(MPI_Recv(board_snipped, dim[0] * dim[1], MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
       std::cout << "(" << rank << ") received: " << std::endl;
       for (int i = 0; i < dim[0]; ++i)
       {
@@ -123,11 +123,11 @@ int main(int argc, char **argv)
       GameState::calculate_snipped(new_board_snipped, board_snipped, dim[0], dim[1]);
       dim[0] -= 2;
       dim[1] -= 2;
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
       std::cout << "(" << rank << ") sent dim: " << dim[0] << " x " << dim[1] << std::endl;
 #endif
       MPI_Request request;
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
       std::cout << "(" << rank << ") Sending new board snipped data to master process..." << std::endl;
 #endif
       callMPI(MPI_Isend(new_board_snipped, (dim[0]) * (dim[1]), MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, &request));
@@ -136,7 +136,7 @@ int main(int argc, char **argv)
       free(board_snipped);
       free(new_board_snipped);
       barrier();
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
       std::cout << "(" << rank << ") Barrier Process: " << rank << std::endl;
 #endif
     }

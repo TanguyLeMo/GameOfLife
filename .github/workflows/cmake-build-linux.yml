@@ -40,7 +40,12 @@ jobs:
 
       - name: Configure CMake (Linux - MPI enabled)
         shell: bash
-        run: cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DENABLE_OPENMP=ON -DENABLE_MPI=ON
+        run: |
+          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Unix Makefiles" \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DENABLE_OPENMP=ON \
+          -DENABLE_MPI=ON \
+          -DENABLE_CUDA=OFF
 
       - name: Build project
         shell: bash

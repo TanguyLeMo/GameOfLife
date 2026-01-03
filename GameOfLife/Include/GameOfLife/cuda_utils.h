@@ -1,7 +1,4 @@
 #pragma once
-
-// #define DEBUG
-
 #ifdef USE_CUDA
 #include <cuda_runtime.h>
 #include <iostream>
@@ -46,5 +43,3 @@ static void require_cuda_gpu_or_exit()
             << " (cc " << prop.major << "." << prop.minor << ")\n";
 }
 #endif
-// #define DEBUG
-// #define LARGE_SPACE_SHIP

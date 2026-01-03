@@ -1,6 +1,6 @@
 #include "../Include/GameOfLife/GameState.h"
 #include "../Include/GameOfLife/mpi_func.h"
-#include "../Include/GameOfLife/debug.h"
+#include "../Include/GameOfLife/cuda_utils.h"
 
 #include <iostream>
 #include <vector>
@@ -94,7 +94,7 @@ GameState::GameState(const uint32_t rows, const uint32_t cols, uint32_t num_proc
 {
   board = new std::vector<std::vector<unsigned char>>();
   other_board = new std::vector<std::vector<unsigned char>>();
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
   std::cout << "----------------------------------------" << std::endl;
   std::cout << "Initializing GameState with random board..." << std::endl;
   std::cout << "Board size: " << rows << " x " << cols << std::endl;
@@ -226,13 +226,13 @@ void GameState::next_generation()
   int num_procs;
   callMPI(MPI_Comm_size(MPI_COMM_WORLD, &num_procs));
   int master_rank = num_procs - 1;
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
   std::cout << "(" << rank << ") Board size: " << rows << " x " << cols << std::endl;
 #endif
   const auto start = std::chrono::system_clock::now();
   int32_t chunk_height = rows / num_proc_h;
   int32_t chunk_width = cols / num_proc_w;
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
   std::cout << "chunk_height: " << chunk_height << ", chunk_width: " << chunk_width << std::endl;
 #endif
   const int32_t snip_rows_default = chunk_height + 2;
@@ -341,7 +341,7 @@ void GameState::next_generation()
         int32_t end_col = start_col + snip_cols; // exclusive
         // Prepare snipped board data
         unsigned char *board_snipped = board_snipped_buffer.data();
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
         std::cout << "(" << rank << ") Snipping board for process " << proc_h * num_proc_w + proc_w << " from (start_row: " << start_row << ", start_col: " << start_col << ") to (end_row: " << end_row << ", end_col: " << end_col << ")..." << std::endl;
 #endif
         if (circular)
@@ -417,7 +417,7 @@ void GameState::next_generation()
         }
         else
         {
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
           std::cout << "(" << rank << ") Sending data to worker process " << proc_h * num_proc_w + proc_w << "..." << std::endl;
 #endif
           MPI_Request req_dim, req_data;
@@ -458,7 +458,7 @@ void GameState::next_generation()
                    &new_board_snipped[r * inner_cols],
                    inner_cols * sizeof(unsigned char));
           }
-#ifdef DEBUG
+#ifdef VERBOSE_DEBUG
           std::cout << "(" << rank << ") " << "Updated other_board with data from worker process " << proc_h * num_proc_w + proc_w << std::endl;
 #endif
         }
