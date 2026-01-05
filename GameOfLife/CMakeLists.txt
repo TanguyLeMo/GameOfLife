@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.24)
 
 option(ENABLE_CUDA   "Build with CUDA support" ON)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
@@ -39,6 +39,7 @@ add_executable(GameOfLife
         src/GameState.cu
         src/Render.cpp
         Include/GameOfLife/mpi_func.h
+        Include/GameOfLife/cuda_func.h
 )
 
 target_compile_definitions(GameOfLife PRIVATE
