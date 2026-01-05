@@ -1,25 +1,28 @@
 #include "../Include/GameOfLife/GameState.h"
 #include "../Include/GameOfLife/mpi_func.h"
+#include "../Include/GameOfLife/cuda_utils.h"
 #include <chrono>
 #include <iostream>
 
 __global__ void kernel(unsigned char *board_snipped, uint32_t cols, unsigned char *out, const uint32_t inner_cols, const uint32_t inner_rows)
 {
   // Calculate row and column in the inner region (excluding boundaries)
-  int inner_r = blockIdx.y * blockDim.y + threadIdx.y;
-  int inner_c = blockIdx.x * blockDim.x + threadIdx.x;
+  uint32_t inner_r = blockIdx.y * blockDim.y + threadIdx.y;
+  uint32_t inner_c = blockIdx.x * blockDim.x + threadIdx.x;
 
   // Check bounds
   if (inner_r >= inner_rows || inner_c >= inner_cols)
     return;
 
   // Map to actual position in board_snipped (including 1-cell border)
-  int r = inner_r + 1;
-  int c = inner_c + 1;
+  uint32_t r = inner_r + 1;
+  uint32_t c = inner_c + 1;
 
   unsigned char live_count = 0;
+#pragma unroll
   for (int nr = r - 1; nr <= r + 1; ++nr)
   {
+#pragma unroll
     for (int nc = c - 1; nc <= c + 1; ++nc)
     {
       if (nr == r && nc == c)
@@ -49,11 +52,11 @@ void GameState::calculate_snipped(unsigned char *out, unsigned char *board_snipp
   size_t board_size = rows * cols * sizeof(unsigned char);
   size_t out_size = inner_rows * inner_cols * sizeof(unsigned char);
 
-  cudaMalloc(&gpu_board_snipped, board_size);
-  cudaMalloc(&gpu_out, out_size);
+  callCUDA(cudaMalloc(&gpu_board_snipped, board_size), "malloc 1 failed");
+  callCUDA(cudaMalloc(&gpu_out, out_size), "malloc 2 failed");
 
   // Daten von CPU zu GPU kopieren
-  cudaMemcpy(gpu_board_snipped, board_snipped, board_size, cudaMemcpyHostToDevice);
+  callCUDA(cudaMemcpy(gpu_board_snipped, board_snipped, board_size, cudaMemcpyHostToDevice), "memcpy to GPU failed");
 
   // Kernel konfigurieren: 16x16 threads per block
   dim3 threadsPerBlock(16, 16);
@@ -63,14 +66,10 @@ void GameState::calculate_snipped(unsigned char *out, unsigned char *board_snipp
   kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, cols, gpu_out, inner_cols, inner_rows);
 
   // Auf Kernel-Beendigung warten und Fehler prüfen
-  cudaError_t err = cudaDeviceSynchronize();
-  if (err != cudaSuccess)
-  {
-    std::cerr << "CUDA Error: " << cudaGetErrorString(err) << std::endl;
-  }
+  callCUDA(cudaDeviceSynchronize(), "kernel execution failed");
 
   // Ergebnisse von GPU zu CPU kopieren
-  cudaMemcpy(out, gpu_out, out_size, cudaMemcpyDeviceToHost);
+  callCUDA(cudaMemcpy(out, gpu_out, out_size, cudaMemcpyDeviceToHost), "memcpy from GPU failed");
 
   // GPU Speicher freigeben
   cudaFree(gpu_board_snipped);

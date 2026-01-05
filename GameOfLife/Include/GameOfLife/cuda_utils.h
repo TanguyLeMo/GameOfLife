@@ -42,4 +42,10 @@ static void require_cuda_gpu_or_exit()
   std::cout << "CUDA device: " << prop.name
             << " (cc " << prop.major << "." << prop.minor << ")\n";
 }
+
+static inline void callCUDA(cudaError_t err, const char *msg)
+{
+  if (err != cudaSuccess)
+    throw std::runtime_error(std::string(msg) + ": " + cudaGetErrorString(err));
+}
 #endif

@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include <vector>
+#include <span>
 #include <cstdlib>
 #include <chrono>
 #include <numeric>
@@ -18,33 +19,33 @@
 
 void GameState::clear_screen() const
 {
-  const std::size_t rows = board->size();
+  const std::size_t rows = board.size();
   for (size_t i = 0; i < rows; ++i)
     std::cout << std::endl;
 }
 
-void GameState::produce_large_spaceship(std::vector<std::vector<unsigned char>> &n_board, const uint32_t pos_h, const uint32_t pos_w)
+void GameState::produce_large_spaceship(const uint32_t pos_h, const uint32_t pos_w)
 {
-  n_board[pos_h][pos_w + 2] = 1;
-  n_board[pos_h][pos_w + 3] = 1;
-  n_board[pos_h - 1][pos_w] = 1;
-  n_board[pos_h - 3][pos_w] = 1;
-  n_board[pos_h - 4][pos_w + 1] = 1;
-  n_board[pos_h - 4][pos_w + 2] = 1;
-  n_board[pos_h - 4][pos_w + 3] = 1;
-  n_board[pos_h - 4][pos_w + 4] = 1;
-  n_board[pos_h - 4][pos_w + 5] = 1;
-  n_board[pos_h - 4][pos_w + 6] = 1;
-  n_board[pos_h - 3][pos_w + 6] = 1;
-  n_board[pos_h - 2][pos_w + 6] = 1;
-  n_board[pos_h - 1][pos_w + 5] = 1;
+  board[pos_h][pos_w + 2] = 1;
+  board[pos_h][pos_w + 3] = 1;
+  board[pos_h - 1][pos_w] = 1;
+  board[pos_h - 3][pos_w] = 1;
+  board[pos_h - 4][pos_w + 1] = 1;
+  board[pos_h - 4][pos_w + 2] = 1;
+  board[pos_h - 4][pos_w + 3] = 1;
+  board[pos_h - 4][pos_w + 4] = 1;
+  board[pos_h - 4][pos_w + 5] = 1;
+  board[pos_h - 4][pos_w + 6] = 1;
+  board[pos_h - 3][pos_w + 6] = 1;
+  board[pos_h - 2][pos_w + 6] = 1;
+  board[pos_h - 1][pos_w + 5] = 1;
 }
 
 void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t cols, const std::uint32_t alive_prob)
 {
   // Pre-allocate outer vector
-  board->resize(rows);
-  other_board->resize(rows);
+  board.resize(rows);
+  other_board.resize(rows);
 
 #ifndef LARGE_SPACE_SHIP
   // Create one RNG per thread, not per cell!
@@ -61,14 +62,14 @@ void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t c
     for (std::int32_t r = 0; r < rows; ++r)
     {
       // Allocate row once
-      (*board)[r].resize(cols);
-      (*other_board)[r].resize(cols);
+      board[r].resize(cols);
+      other_board[r].resize(cols);
 
       // Fast sequential write to contiguous memory
       for (std::int32_t c = 0; c < cols; ++c)
       {
-        (*board)[r][c] = (dist(gen) < alive_prob);
-        (*other_board)[r][c] = 0;
+        board[r][c] = (dist(gen) < alive_prob);
+        other_board[r][c] = 0;
       }
     }
   }
@@ -79,8 +80,8 @@ void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t c
 #pragma omp parallel for schedule(static)
   for (int r = 0; r < rows; ++r)
   {
-    (*board)[r].resize(cols, 0); // Resize with zero fill
-    (*other_board)[r].resize(cols, 0);
+    board[r].resize(cols, 0); // Resize with zero fill
+    other_board[r].resize(cols, 0);
   }
   for (int i = 10; i < rows; i = i + 10)
   {
@@ -92,8 +93,8 @@ void GameState::initialize_board(const std::uint32_t rows, const std::uint32_t c
 GameState::GameState(const uint32_t rows, const uint32_t cols, uint32_t num_proc_h, uint32_t num_proc_w, const uint32_t pixel_size, const uint32_t refresh_rate, const uint32_t aliveProb, const bool circular, Render &render)
     : circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate), num_proc_h(num_proc_h), num_proc_w(num_proc_w)
 {
-  board = new std::vector<std::vector<unsigned char>>();
-  other_board = new std::vector<std::vector<unsigned char>>();
+  std::vector<std::vector<unsigned char>> board;
+  std::vector<std::vector<unsigned char>> other_board;
 #ifdef VERBOSE_DEBUG
   std::cout << "----------------------------------------" << std::endl;
   std::cout << "Initializing GameState with random board..." << std::endl;
@@ -150,24 +151,24 @@ void read_board_from_file(std::vector<std::vector<unsigned char>> &board, std::f
 GameState::GameState(uint32_t num_proc_h, uint32_t num_proc_w, const uint32_t pixel_size, const uint32_t refresh_rate, const bool circular, Render &render, std::fstream &in)
     : circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate), num_proc_h(num_proc_h), num_proc_w(num_proc_w)
 {
-  board = new std::vector<std::vector<unsigned char>>();
-  other_board = new std::vector<std::vector<unsigned char>>();
+  std::vector<std::vector<unsigned char>> board;
+  std::vector<std::vector<unsigned char>> other_board;
   std::cout << "Initializing GameState from PPM file..." << std::endl;
   time_delta.reserve(TIME_DELTA_SIZE);
-  read_board_from_file(*board, in);
+  read_board_from_file(board, in);
   // Initialize other_board with same dimensions as board
-  other_board->resize(board->size());
-  for (size_t i = 0; i < board->size(); ++i)
+  other_board.resize(board.size());
+  for (size_t i = 0; i < board.size(); ++i)
   {
-    (*other_board)[i].resize((*board)[i].size(), 0);
+    other_board[i].resize(board[i].size(), 0);
   }
 }
 
 void GameState::register_at_renderer()
 {
   render.myregister(
-      board->size(),
-      (*board)[0].size(),
+      board.size(),
+      board[0].size(),
       pixel_size,
       refresh_rate,
       [this](std::int32_t pos_h, std::int32_t pos_w, std::int32_t show_h, std::int32_t show_w)
@@ -179,7 +180,7 @@ void GameState::register_at_renderer()
 void GameState::print_board() const
 {
   clear_screen();
-  for (const auto &row : *board)
+  for (const auto &row : board)
   {
     for (const bool &cell : row)
     {
@@ -191,15 +192,15 @@ void GameState::print_board() const
 
 void GameState::render_board(int32_t pos_h, int32_t pos_w, int32_t show_h, int32_t show_w)
 {
-  const std::uint32_t rows = board->size();
-  const std::uint32_t cols = (*board)[0].size();
+  const std::uint32_t rows = board.size();
+  const std::uint32_t cols = board[0].size();
   for (int r = 0; r < show_h; ++r)
   {
     for (int c = 0; c < show_w; ++c)
     {
       uint32_t h = ((r + pos_h) % rows + rows) % rows;
       uint32_t w = ((c + pos_w) % cols + cols) % cols;
-      if ((*board)[h][w])
+      if (board[h][w])
       {
         render.set_pixel(c, r);
       }
@@ -219,8 +220,8 @@ void GameState::render_board(int32_t pos_h, int32_t pos_w, int32_t show_h, int32
 void GameState::next_generation()
 {
   generation++;
-  const int32_t rows = board->size();
-  const int32_t cols = (*board)[0].size();
+  const int32_t rows = board.size();
+  const int32_t cols = board[0].size();
   int32_t rank;
   callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
   int num_procs;
@@ -269,7 +270,7 @@ void GameState::next_generation()
         for (int32_t c = start_col; c < end_col; ++c)
         {
           const int32_t board_idx_col = (c % cols + cols) % cols;
-          snip_row[c - start_col] = (*board)[board_idx_row][board_idx_col];
+          snip_row[c - start_col] = board[board_idx_row][board_idx_col];
         }
       }
     }
@@ -289,7 +290,7 @@ void GameState::next_generation()
         {
           if (start_col >= 0 && end_col <= cols)
           {
-            memcpy(snip_row, &(*board)[r][start_col], snip_cols * sizeof(unsigned char));
+            memcpy(snip_row, &board[r][start_col], snip_cols * sizeof(unsigned char));
           }
           else
           {
@@ -298,7 +299,7 @@ void GameState::next_generation()
               if (c < 0 || c >= cols)
                 snip_row[c - start_col] = 0;
               else
-                snip_row[c - start_col] = (*board)[r][c];
+                snip_row[c - start_col] = board[r][c];
             }
           }
         }
@@ -312,8 +313,8 @@ void GameState::next_generation()
     // Ensure other_board is properly sized
     for (int32_t r = 0; r < inner_rows; ++r)
     {
-      if ((*other_board)[r].size() != inner_cols)
-        (*other_board)[r].resize(inner_cols);
+      if (other_board[r].size() != inner_cols)
+        other_board[r].resize(inner_cols);
     }
 
     // Create flat buffer from other_board for GPU computation
@@ -323,7 +324,7 @@ void GameState::next_generation()
     // Copy result back to other_board
     for (int32_t r = 0; r < inner_rows; ++r)
     {
-      memcpy((*other_board)[r].data(), &other_board_flat[r * inner_cols], inner_cols * sizeof(unsigned char));
+      memcpy(other_board[r].data(), &other_board_flat[r * inner_cols], inner_cols * sizeof(unsigned char));
     }
   }
   else
@@ -358,7 +359,7 @@ void GameState::next_generation()
             {
               const int32_t board_idx_col = (c % cols + cols) % cols;
               // Copy cell from board to snipped
-              snip_row[c - start_col] = (*board)[board_idx_row][board_idx_col];
+              snip_row[c - start_col] = board[board_idx_row][board_idx_col];
             }
           }
         }
@@ -380,7 +381,7 @@ void GameState::next_generation()
               if (start_col >= 0 && end_col <= cols)
               {
                 // copy entire row segment at once
-                memcpy(snip_row, &(*board)[r][start_col], snip_cols * sizeof(unsigned char));
+                memcpy(snip_row, &board[r][start_col], snip_cols * sizeof(unsigned char));
               }
               else
               {
@@ -389,7 +390,7 @@ void GameState::next_generation()
                   if (c < 0 || c >= cols)
                     snip_row[c - start_col] = 0;
                   else
-                    snip_row[c - start_col] = (*board)[r][c];
+                    snip_row[c - start_col] = board[r][c];
                 }
               }
             }
@@ -410,9 +411,14 @@ void GameState::next_generation()
           // Copy result to other_board
           for (int32_t r = 0; r < inner_rows; ++r)
           {
-            memcpy(&(*other_board)[start_inner_row + r][start_inner_col],
-                   &new_board_snipped[r * inner_cols],
-                   inner_cols * sizeof(unsigned char));
+            auto &dst_row = other_board[start_inner_row + r];
+
+            std::span<const unsigned char> src_row(
+                new_board_snipped.begin() + r * inner_cols,
+                new_board_snipped.begin() + (r + 1) * inner_cols);
+
+            std::copy(src_row.begin(), src_row.end(),
+                      dst_row.begin() + start_inner_col);
           }
         }
         else
@@ -454,7 +460,7 @@ void GameState::next_generation()
           // Copy directly to other_board
           for (int32_t r = 0; r < inner_rows; ++r)
           {
-            memcpy(&(*other_board)[start_row + r][start_col],
+            memcpy(&other_board[start_row + r][start_col],
                    &new_board_snipped[r * inner_cols],
                    inner_cols * sizeof(unsigned char));
           }
@@ -487,7 +493,7 @@ void GameState::next_generation()
     }
   }
 #endif
-  std::vector<std::vector<unsigned char>> *tmp = board;
+  std::vector<std::vector<unsigned char>> tmp = board;
   board = other_board;
   other_board = tmp;
   barrier();
@@ -506,8 +512,6 @@ TIME_DELTA_DURATION_TYPE GameState::calculate_avg_time_delta() const
           { return a + b; });
   const auto avg = total / time_delta.size();
   return avg;
-  return avg;
-  return avg;
 }
 
 void GameState::test_modus(std::string name)
@@ -515,25 +519,23 @@ void GameState::test_modus(std::string name)
   std::ofstream file;
   std::string dir = std::format("../../../testData/{}/", name);
   std::filesystem::create_directories(dir);
-  std::string path = std::format("{}{}x{}.csv", dir, board->size(), (*board)[0].size());
+  std::string path = std::format("{}{}x{}.csv", dir, board.size(), board[0].size());
   std::cout << "path: " << path << std::endl;
   file.open(path);
   file << "Generation, Aktuell, Mittelwert" << std::endl;
-  uint32_t generation = 0;
-  while (generation < 200)
+  while (generation < 100)
   {
     std::cout << "Generation: " << generation << std::endl;
     next_generation();
-    generation++;
-    if (generation >= 100 && generation % 10 == 0)
+    if (generation > 0 && generation % 10 == 0)
     {
       const auto avg = calculate_avg_time_delta();
       file << generation << "," << time_delta[generation % time_delta.size()] << "," << avg << std::endl;
     }
   }
   file.close();
-  path = std::format("{}{}x{}.ppm", dir, board->size(), (*board)[0].size());
-  save_frame(path, board->size(), (*board)[0].size());
+  path = std::format("{}{}x{}.ppm", dir, board.size(), board[0].size());
+  save_frame(path, board.size(), board[0].size());
 }
 
 /// @param in the board to save
@@ -584,5 +586,5 @@ void GameState::save_frame(const std::string filename, int32_t height, int32_t w
   // glPixelStorei(GL_PACK_ALIGNMENT, 1);
   // glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, image.data());
 
-  PPM_writer(*board, filename, height, width);
+  PPM_writer(board, filename, height, width);
 }

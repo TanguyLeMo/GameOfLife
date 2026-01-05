@@ -18,8 +18,8 @@ public:
   };
 
 private:
-  std::vector<std::vector<unsigned char>> *board;
-  std::vector<std::vector<unsigned char>> *other_board;
+  std::vector<std::vector<unsigned char>> board;
+  std::vector<std::vector<unsigned char>> other_board;
 
   uint32_t num_proc_h;
   uint32_t num_proc_w;
@@ -34,7 +34,7 @@ private:
   // int count_live_neighbors_circular(int row, int col) const;
   void initialize_board(std::uint32_t rows, std::uint32_t cols, std::uint32_t alive_prob);
   void clear_screen() const;
-  void produce_large_spaceship(std::vector<std::vector<unsigned char>> &board, uint32_t pos_x, uint32_t pos_y);
+  void produce_large_spaceship(uint32_t pos_x, uint32_t pos_y);
   TIME_DELTA_DURATION_TYPE calculate_avg_time_delta() const;
   void PPM_writer(std::vector<std::vector<unsigned char>> in, const std::string &name, uint32_t height, uint32_t width);
 
