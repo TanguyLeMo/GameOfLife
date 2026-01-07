@@ -27,6 +27,7 @@ public:
 
 private:
   std::vector<std::vector<unsigned char>> board;
+  std::vector<std::vector<unsigned char>> other_board;
   uint32_t rows;
   uint32_t cols;
   uint32_t num_proc_h;

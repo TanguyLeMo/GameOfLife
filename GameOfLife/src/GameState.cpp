@@ -105,7 +105,6 @@ inline void GameState::process_next_generation()
 
 inline void GameState::mpi_next_generation()
 {
-  std::vector<std::vector<unsigned char>> newBoard(rows, std::vector<unsigned char>(cols, 0));
   uint32_t chunk_height = rows / num_proc_h;
   uint32_t chunk_width = cols / num_proc_w;
   const uint32_t snip_rows = chunk_height + 2;
@@ -133,7 +132,7 @@ inline void GameState::mpi_next_generation()
         const int32_t global_start_col = proc_w * chunk_width;
         for (int32_t r = 0; r < chunk_height; ++r)
         {
-          memcpy(&newBoard[global_start_row + r][global_start_col],
+          memcpy(&other_board[global_start_row + r][global_start_col],
                  &new_board_snipped[r * chunk_width],
                  chunk_width * sizeof(unsigned char));
         }
@@ -171,7 +170,7 @@ inline void GameState::mpi_next_generation()
       const int32_t global_start_col = proc_w * chunk_width;
       for (int32_t r = 0; r < chunk_height; ++r)
       {
-        memcpy(&newBoard[global_start_row + r][global_start_col],
+        memcpy(&other_board[global_start_row + r][global_start_col],
                &new_board_snipped[r * chunk_width],
                chunk_width * sizeof(unsigned char));
       }
@@ -179,7 +178,7 @@ inline void GameState::mpi_next_generation()
     }
   }
   barrier();
-  board = std::move(newBoard);
+  std::swap(board, other_board);
 }
 
 inline void GameState::create_board_snipped(int32_t start_row, int32_t end_row, int32_t start_col, int32_t end_col, unsigned char *board_snipped)
@@ -297,7 +296,8 @@ void GameState::read_board_from_file(std::fstream &in)
   int32_t line = std::stoi(header[2]);
   rows = line;
   cols = col;
-  board.resize(rows, std::vector<unsigned char>(cols, 0));
+  board.resize(rows, std::vector<unsigned char>(cols));
+  other_board.resize(rows, std::vector<unsigned char>(cols));
   try
   {
     for (uint32_t i = 0; i < rows; ++i)
@@ -327,6 +327,7 @@ void GameState::read_board_from_file(std::fstream &in)
 void GameState::initialize_board(const uint32_t alive_prob)
 {
   board.resize(rows, std::vector<unsigned char>(cols, 0));
+  other_board.resize(rows, std::vector<unsigned char>(cols, 0));
 #ifdef LARGE_SPACESHIP
   produce_large_spaceship();
 #else
