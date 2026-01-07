@@ -1,5 +1,5 @@
 #pragma once
-<<<<<<< Updated upstream:GameOfLife/Include/GameOfLife/cuda_utils.h
+
 #ifdef USE_CUDA
 #include <cuda_runtime.h>
 #include <iostream>
@@ -50,6 +50,3 @@ static inline void callCUDA(cudaError_t err, const char *msg)
     throw std::runtime_error(std::string(msg) + ": " + cudaGetErrorString(err));
 }
 #endif
-=======
-// #define DEBUG
->>>>>>> Stashed changes:GameOfLife/Include/GameOfLife/debug.h

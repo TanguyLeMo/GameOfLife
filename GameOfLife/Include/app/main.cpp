@@ -1,7 +1,6 @@
 #include "../GameOfLife/GameState.h"
 #include "../GameOfLife/Render.h"
 #include "../GameOfLife/mpi_func.h"
-#include "../GameOfLife/debug.h"
 #include "../GameOfLife/cuda_func.h"
 
 #include <iostream>
