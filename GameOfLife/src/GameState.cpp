@@ -61,7 +61,7 @@ void GameState::next_generation()
   int master_rank = num_proc_h * num_proc_w - 1;
   if (master_rank == 0)
   {
-    next_generation();
+    process_next_generation();
   }
   else
   {
