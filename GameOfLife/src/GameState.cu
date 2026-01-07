@@ -4,7 +4,7 @@
 #include <chrono>
 #include <iostream>
 
-__global__ void kernel(unsigned char *board_snipped, uint32_t cols, unsigned char *out, const uint32_t inner_cols, const uint32_t inner_rows)
+__global__ void kernel(const unsigned char *board_snipped, uint32_t cols, unsigned char *out, const uint32_t inner_cols, const uint32_t inner_rows)
 {
   // Calculate row and column in the inner region (excluding boundaries)
   uint32_t inner_r = blockIdx.y * blockDim.y + threadIdx.y;
@@ -27,7 +27,7 @@ __global__ void kernel(unsigned char *board_snipped, uint32_t cols, unsigned cha
     {
       if (nr == r && nc == c)
         continue;
-      live_count += board_snipped[nr * cols + nc] ? 1 : 0;
+      live_count += board_snipped[nr * cols + nc];
     }
   }
 

@@ -32,7 +32,7 @@ int main(int argc, char **argv)
             // probability of a cell being alive at start (0-100)
             constexpr std::uint32_t alive_prob = 30;
             // scaling factor for window size
-            std::uint32_t multiply = 64;
+            std::uint32_t multiply = 1;
 
             std::uint32_t num_proc_w = 1;
             std::uint32_t num_proc_h = 1;
@@ -84,12 +84,12 @@ int main(int argc, char **argv)
             }
             else
                   game = new GameState(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
-            // game->register_at_renderer();
-            // render.start();
-            while (true)
-            {
-                  game->next_generation();
-            }
+            game->register_at_renderer();
+            render.start();
+            // while (true)
+            // {
+            //       game->next_generation();
+            // }
       }
       else
       {
