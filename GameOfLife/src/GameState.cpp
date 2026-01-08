@@ -89,8 +89,8 @@ inline void GameState::process_next_generation()
 {
   std::vector<unsigned char> board_snipped((rows + 2) * (cols + 2));
   create_board_snipped(-1, rows + 1, -1, cols + 1, board_snipped);
-
-  auto new_board_snipped = calculate_snipped( board_snipped, rows + 2, cols + 2);
+  std::vector<unsigned char>new_board_snipped(rows * cols);
+  calculate_snipped(new_board_snipped,  board_snipped, rows + 2, cols + 2);
   // Use memcpy for each row
   for (uint32_t r = 0; r < rows; ++r)
   {
@@ -121,7 +121,8 @@ inline void GameState::mpi_next_generation()
       create_board_snipped(start_row, end_row, start_col, end_col, board_snipped);
       if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
       {
-        auto new_board_snipped = calculate_snipped( board_snipped, snip_rows, snip_cols);
+        std::vector<unsigned char> new_board_snipped(chunk_width * chunk_height);
+         calculate_snipped( new_board_snipped, board_snipped, snip_rows, snip_cols);
         // Use memcpy for each row instead of element-by-element
         const int32_t global_start_row = proc_h * chunk_height;
         const int32_t global_start_col = proc_w * chunk_width;

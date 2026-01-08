@@ -34,7 +34,7 @@ int main(int argc, char **argv)
             // probability of a cell being alive at start (0-100)
             constexpr std::uint32_t alive_prob = 30;
             // scaling factor for window size
-            std::uint32_t multiply = 1;
+            std::uint32_t multiply = 32;
 
             std::uint32_t num_proc_w = 1;
             std::uint32_t num_proc_h = 1;
@@ -86,8 +86,12 @@ int main(int argc, char **argv)
             }
             else
                   game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
-            game->register_at_renderer();
-            render.start();
+            //game->register_at_renderer();
+            //render.start();
+            while (true )
+            {
+                  game->next_generation();
+            }
       }
       else
       {
@@ -108,7 +112,7 @@ int main(int argc, char **argv)
 #endif
                   callMPI(MPI_Recv(board_snipped_vector.data(), dim[0] * dim[1], MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
 
-                  new_board_snipped_vector = GameState::calculate_snipped(board_snipped_vector, dim[0], dim[1]);
+                  GameState::calculate_snipped(new_board_snipped_vector, board_snipped_vector, dim[0], dim[1]);
                   dim[0] -= 2;
                   dim[1] -= 2;
 #ifdef DEBUG
