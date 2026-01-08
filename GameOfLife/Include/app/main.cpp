@@ -8,6 +8,10 @@
 #include <sys/stat.h>
 #include <GL/glut.h>
 #include <mpi.h>
+#include <atomic>
+
+
+std::atomic<bool> shutdown_requested{ false };
 
 int main(int argc, char **argv)
 {
@@ -56,6 +60,10 @@ int main(int argc, char **argv)
 			std::cout << "(" << rank << ") Waiting for dim data from master process..." << std::endl;
 #endif
 			callMPI(MPI_Recv(dim, 2, MPI_UINT32_T, 0, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
+			if (dim[0] == 0 && dim[1] == 0) {
+				delete[] dim;
+				break;
+			}
 			board_snipped = (unsigned char *)malloc(dim[0] * dim[1] * sizeof(unsigned char));
 			new_board_snipped = (unsigned char *)malloc((dim[0] - 2) * (dim[1] - 2) * sizeof(unsigned char));
 #ifdef DEBUG
