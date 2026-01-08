@@ -43,7 +43,7 @@ add_executable(GameOfLife
 )
 
 target_compile_definitions(GameOfLife PRIVATE
-        $<$<BOOL:${ENABLE_VERBOSE_DEBUG}>:VERBOSE_DEBUG>
+        $<$<BOOL:${ENABLE_VERBOSE_DEBUG}>:DEBUG>
         $<$<BOOL:${ENABLE_LARGE_SPACE_SHIP}>:LARGE_SPACE_SHIP>
         $<$<BOOL:${ENABLE_CUDA}>:USE_CUDA>
         $<$<BOOL:${ENABLE_OPENMP}>:USE_OPENMP>
