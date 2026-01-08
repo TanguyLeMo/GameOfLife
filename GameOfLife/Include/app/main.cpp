@@ -24,9 +24,9 @@ int main(int argc, char **argv)
       {
             // Define simulation parameters
             // number of rows
-            constexpr std::uint32_t height = 512;
+            constexpr std::uint32_t height = 1080;
             // number of columns
-            constexpr std::uint32_t width = 1028;
+            constexpr std::uint32_t width = 1920;
             // size of each cell in pixels
             constexpr std::uint32_t pixel_size = 1;
             // refresh rate in milliseconds
@@ -77,21 +77,17 @@ int main(int argc, char **argv)
 
             Render render(&argc, argv);
             struct stat buffer;
-            GameState *game;
+            std::unique_ptr<GameState> game;
             if (argc > 1 && (stat(argv[1], &buffer) == 0))
             {
                   std::fstream in(argv[1], std::ios::in);
                   in.exceptions(std::fstream::failbit | std::fstream::badbit);
-                  game = new GameState(num_proc_h, num_proc_w, pixel_size, refresh_rate, true, render, in);
+                  game = std::make_unique<GameState>( GameState(num_proc_h, num_proc_w, pixel_size, refresh_rate, true, render, in));
             }
             else
-                  game = new GameState(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
+                  game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
             game->register_at_renderer();
             render.start();
-            // while (true)
-            // {
-            //       game->next_generation();
-            // }
       }
       else
       {
