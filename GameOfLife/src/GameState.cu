@@ -41,14 +41,20 @@ __global__ void kernel(const unsigned char *board_snipped, uint32_t cols, unsign
   }
 }
 
-void GameState::calculate_snipped(unsigned char *out, unsigned char *board_snipped, uint32_t rows, uint32_t cols)
+std::vector<unsigned char> GameState::calculate_snipped(const std::vector<unsigned char> &board_snipped, const uint32_t rows, const uint32_t cols)
 {
+  std::vector<unsigned char> out(rows * cols);
   const auto start = std::chrono::system_clock::now();
   const uint32_t inner_rows = rows - 2;
   const uint32_t inner_cols = cols - 2;
 
   // GPU Speicher allokieren
-  unsigned char *gpu_board_snipped, *gpu_out;
+  unsigned char *gpu_board_snipped = nullptr;
+  unsigned char *gpu_out = nullptr;
+  //std::vector<unsigned char> gpu_board_snipped;
+  //std::vector<unsigned char> gpu_out;
+
+
   size_t board_size = rows * cols * sizeof(unsigned char);
   size_t out_size = inner_rows * inner_cols * sizeof(unsigned char);
 
@@ -56,7 +62,7 @@ void GameState::calculate_snipped(unsigned char *out, unsigned char *board_snipp
   callCUDA(cudaMalloc(&gpu_out, out_size), "malloc 2 failed");
 
   // Daten von CPU zu GPU kopieren
-  callCUDA(cudaMemcpy(gpu_board_snipped, board_snipped, board_size, cudaMemcpyHostToDevice), "memcpy to GPU failed");
+  callCUDA(cudaMemcpy(gpu_board_snipped, board_snipped.data(), board_size, cudaMemcpyHostToDevice), "memcpy to GPU failed");
 
   // Kernel konfigurieren: 16x16 threads per block
   dim3 threadsPerBlock(16, 16);
@@ -69,7 +75,7 @@ void GameState::calculate_snipped(unsigned char *out, unsigned char *board_snipp
   callCUDA(cudaDeviceSynchronize(), "kernel execution failed");
 
   // Ergebnisse von GPU zu CPU kopieren
-  callCUDA(cudaMemcpy(out, gpu_out, out_size, cudaMemcpyDeviceToHost), "memcpy from GPU failed");
+  callCUDA(cudaMemcpy(out.data(), gpu_out, out_size, cudaMemcpyDeviceToHost), "memcpy from GPU failed");
 
   // GPU Speicher freigeben
   cudaFree(gpu_board_snipped);
@@ -77,4 +83,5 @@ void GameState::calculate_snipped(unsigned char *out, unsigned char *board_snipp
   const auto end = std::chrono::system_clock::now();
   const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
   std::cout << "GPU Calculation Time: " << duration << " \n";
+  return out;
 }

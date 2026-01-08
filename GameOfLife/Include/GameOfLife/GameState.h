@@ -22,8 +22,8 @@ public:
   void register_at_renderer();
   void print_board() const;
   void test_modus(std::string name);
-  void save_frame(const std::string filename, int32_t height, int32_t width);
-  static void calculate_snipped(unsigned char *out, unsigned char *board_snipped, uint32_t rows, uint32_t cols);
+  void save_frame(std::string filename, int32_t height, int32_t width);
+  static std::vector<unsigned char> calculate_snipped(const std::vector<unsigned char> &board_snipped, uint32_t rows, uint32_t cols);
 
 private:
   std::vector<std::vector<unsigned char>> board;
@@ -42,7 +42,7 @@ private:
   void process_next_generation();
   void mpi_next_generation();
 
-  void create_board_snipped(int32_t start_row, int32_t end_row, int32_t start_col, int32_t end_col, unsigned char *board_snipped);
+  void create_board_snipped(int32_t start_row, int32_t end_row, int32_t start_col, int32_t end_col, std::vector<unsigned char>&board_snipped);
 
   void initialize_board(std::uint32_t alive_prob);
   void read_board_from_file(std::fstream &in);
