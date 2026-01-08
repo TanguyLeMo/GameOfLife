@@ -1,6 +1,6 @@
 #include "../Include/GameOfLife/Render.h"
 
-#include <GL/glut.h>
+#include <GL/freeglut.h>
 #include <algorithm>
 #include <chrono>
 #include <iostream>
@@ -8,6 +8,18 @@
 #include <fstream>
 #include <vector>
 #define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
+
+#include <mpi.h>     
+#include <cstdint>    
+#include <atomic>
+
+extern std::atomic<bool> shutdown_requested;
+
+static void on_close()
+{
+    shutdown_requested.store(true, std::memory_order_relaxed);
+    glutLeaveMainLoop();
+}
 
 Render *Render::s_instance = nullptr;
 
@@ -39,6 +51,8 @@ void Render::myregister(int height, int width, int cell_pixel, int refresh_ms, s
     glPointSize(static_cast<GLfloat>(cell_pixel * 0.8));
     glutDisplayFunc(Render::display);
     glutKeyboardFunc(Render::keyboard);
+    glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
+    glutCloseFunc(on_close);
     draw_callback = std::move(draw_cb);
     update_callback = std::move(update_cb);
     glutTimerFunc(refresh_ms, Render::timer, 0);
@@ -47,6 +61,21 @@ void Render::myregister(int height, int width, int cell_pixel, int refresh_ms, s
 void Render::start()
 {
     glutMainLoop();
+    if (shutdown_requested.load(std::memory_order_relaxed)) {
+        int rank = 0, world_size = 1;
+        MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+        MPI_Comm_size(MPI_COMM_WORLD, &world_size);
+
+        if (rank == 0) {
+            uint32_t stop_dim[2] = { 0, 0 };
+            for (int r = 1; r < world_size; ++r)
+                MPI_Send(stop_dim, 2, MPI_UINT32_T, r, 0, MPI_COMM_WORLD);
+        }
+
+        std::cout << "calling MPI_Finalize()\n" << std::flush;
+        MPI_Finalize();
+        std::exit(0);
+    }
 }
 
 void Render::stop()
@@ -147,5 +176,9 @@ void Render::keyboard(unsigned char key, int x, int y)
     {
         s_instance->show_h += 1;
         s_instance->show_w += 1;
+    }
+    else if(key == 'q') {
+        shutdown_requested.store(true, std::memory_order_relaxed);
+        glutLeaveMainLoop();
     }
 }

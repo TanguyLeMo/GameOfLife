@@ -8,6 +8,10 @@
 #include <sys/stat.h>
 #include <mpi.h>
 #include <array>
+#include <atomic>
+
+
+std::atomic<bool> shutdown_requested{ false };
 
 
 [[noreturn]] int main(int argc, char **argv)
