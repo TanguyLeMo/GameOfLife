@@ -1,19 +1,51 @@
 ﻿cmake_minimum_required(VERSION 3.24)
-project(GameOfLife LANGUAGES CXX)
+
+option(ENABLE_CUDA   "Build with CUDA support" ON)
+option(ENABLE_OPENMP "Enable OpenMP" ON)
+option(ENABLE_MPI    "Enable MPI" ON)
+
+# this needs to be so early to ensure proper CUDA support
+if(ENABLE_CUDA)
+    set(CMAKE_CUDA_STANDARD 20)
+    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+    set(CMAKE_CUDA_ARCHITECTURES 86)
+    project(GameOfLife LANGUAGES CXX CUDA)
+else()
+    project(GameOfLife LANGUAGES CXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(ENABLE_CUDA   "Build with CUDA support" OFF)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI    "Enable MPI" ON)
+
+
+option(ENABLE_VERBOSE_DEBUG "printing debug variables at runtime" OFF)
+option(ENABLE_LARGE_SPACE_SHIP "determined set how game of Life" OFF)
+
+#--Cmake configuration options--
+message(STATUS "GameOfLife config:")
+message(STATUS "  ENABLE_CUDA            = ${ENABLE_CUDA}")
+message(STATUS "  ENABLE_OPENMP          = ${ENABLE_OPENMP}")
+message(STATUS "  ENABLE_MPI             = ${ENABLE_MPI}")
+message(STATUS "  ENABLE_VERBOSE_DEBUG   = ${ENABLE_VERBOSE_DEBUG}")
+message(STATUS "  ENABLE_LARGE_SPACE_SHIP= ${ENABLE_LARGE_SPACE_SHIP}")
 
 add_executable(GameOfLife
         Include/app/main.cpp
         src/GameState.cpp
         src/Render.cpp
         Include/GameOfLife/mpi_func.h
+)
+
+target_compile_definitions(GameOfLife PRIVATE
+        $<$<BOOL:${ENABLE_VERBOSE_DEBUG}>:VERBOSE_DEBUG>
+        $<$<BOOL:${ENABLE_LARGE_SPACE_SHIP}>:LARGE_SPACE_SHIP>
+        $<$<BOOL:${ENABLE_CUDA}>:USE_CUDA>
+        $<$<BOOL:${ENABLE_OPENMP}>:USE_OPENMP>
+        $<$<BOOL:${ENABLE_MPI}>:USE_MPI>
 )
 
 target_include_directories(GameOfLife
@@ -23,7 +55,8 @@ target_include_directories(GameOfLife
 
 if(MSVC)
     target_compile_definitions(GameOfLife PRIVATE _CONSOLE)
-    target_compile_options(GameOfLife PRIVATE /W3 /sdl /permissive-)
+    # MSVC flags for C++ only (not CUDA)
+    target_compile_options(GameOfLife PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W3> $<$<COMPILE_LANGUAGE:CXX>:/sdl> $<$<COMPILE_LANGUAGE:CXX>:/permissive->)
 endif()
 
 # ---------------- Windows OpenGL third party package (NuGet style) ----------------
@@ -58,19 +91,15 @@ if(ENABLE_OPENMP)
         target_compile_options(GameOfLife PRIVATE -Xpreprocessor -fopenmp -Wno-c++11-narrowing)
         target_include_directories(GameOfLife PRIVATE ${LIBOMP_INCLUDE})
         target_link_libraries(GameOfLife PRIVATE ${LIBOMP})
-        target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
     else()
-        find_package(OpenMP REQUIRED)
+        find_package(OpenMP REQUIRED COMPONENTS CXX)
         target_link_libraries(GameOfLife PRIVATE OpenMP::OpenMP_CXX)
-        target_compile_definitions(GameOfLife PRIVATE USE_OPENMP)
     endif()
 endif()
 
 # ---------------- Optional feature: CUDA ----------------
 if(ENABLE_CUDA)
-    enable_language(CUDA)
     find_package(CUDAToolkit QUIET)
-
     if(NOT CUDAToolkit_FOUND)
         message(FATAL_ERROR
                 "ENABLE_CUDA=ON but CUDAToolkit was not found.\n"
@@ -81,7 +110,6 @@ if(ENABLE_CUDA)
         )
     endif()
     target_link_libraries(GameOfLife PRIVATE CUDA::cudart)
-    target_compile_definitions(GameOfLife PRIVATE USE_CUDA)
 endif()
 
 # ---------------- Optional feature: MPI ----------------
@@ -101,7 +129,6 @@ if(ENABLE_MPI)
     elseif(UNIX)
         find_package(MPI REQUIRED)
         target_link_libraries(GameOfLife PRIVATE MPI::MPI_CXX)
-        target_compile_definitions(GameOfLife PRIVATE MPI_CXX)
     endif()
 endif()
 

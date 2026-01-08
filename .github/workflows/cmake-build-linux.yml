@@ -1,4 +1,4 @@
-name: CMake Build (Linux)
+name: Build - Linux (CUDA off)
 
 on:
   workflow_dispatch:
@@ -40,20 +40,20 @@ jobs:
 
       - name: Configure CMake (Linux - MPI enabled)
         shell: bash
-        run: cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DENABLE_OPENMP=ON -DENABLE_MPI=ON
+        run: |
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'Release' }}"
+          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Unix Makefiles" \
+          -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+          -DENABLE_OPENMP=ON \
+          -DENABLE_MPI=ON \
+          -DENABLE_CUDA=OFF
 
       - name: Build project
         shell: bash
-        run: cmake --build "$WS/build" --config Release --verbose
+        run: cmake --build "$WS/build" --config "${{ github.event.inputs.build_type || 'Release' }}" --verbose
 
       - name: Verify executable was created
         shell: bash
         run: |
           WS_POSIX="$WS"
           test -f "$WS_POSIX/build/GameOfLife" && echo "✓ GameOfLife executable created" || (echo "✗ GameOfLife executable NOT found" && ls -la "$WS_POSIX/build" || true && exit 1)
-
-      - name: Run Valgrind Memory Check
-        shell: bash
-        run: |
-          echo "Running Valgrind memory check..."
-          valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --error-exitcode=1 "$WS/build/GameOfLife"

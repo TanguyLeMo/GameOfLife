@@ -1,4 +1,4 @@
-name: CMake Build (macOS)
+name: Build - macOS (CUDA off)
 
 on:
   workflow_dispatch:
@@ -32,22 +32,21 @@ jobs:
         shell: bash
         run: echo "WS=${GITHUB_WORKSPACE//\\/\/}" >> $GITHUB_ENV
 
-      - name: Create build directory
+      - name: Configure CMake (macOS)
         shell: bash
-        run:
+        run: |
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'Release' }}"
           BREW_PREFIX="$(brew --prefix)"
-          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" \
-          -DCMAKE_BUILD_TYPE=Release \
-          -DENABLE_OPENMP=ON -DENABLE_MPI=ON \
-          -DCMAKE_PREFIX_PATH="$BREW_PREFIX"
-
-      - name: Configure CMake (macOS - MPI enabled)
-        shell: bash
-        run: cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DENABLE_OPENMP=ON -DENABLE_MPI=ON
+          cmake -S "$WS/GameOfLife" -B "$WS/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            -DENABLE_OPENMP=ON \
+            -DENABLE_MPI=ON \
+            -DENABLE_CUDA=OFF \
+            -DCMAKE_PREFIX_PATH="$BREW_PREFIX"
 
       - name: Build project
         shell: bash
-        run: cmake --build "$WS/build" --config Release --verbose
+        run: cmake --build "$WS/build" --config "${{ github.event.inputs.build_type || 'Release' }}" --verbose
 
       - name: Verify executable was created
         shell: bash

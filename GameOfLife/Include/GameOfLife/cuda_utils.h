@@ -1,7 +1,4 @@
 #pragma once
-
-// #define DEBUG
-
 #ifdef USE_CUDA
   #include <cuda_runtime.h>
   #include <iostream>
@@ -43,5 +40,5 @@
                 << " (cc " << prop.major << "." << prop.minor << ")\n";
   }
 #endif
-// #define DEBUG
-#define LARGE_SPACE_SHIP
+
+
