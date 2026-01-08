@@ -53,9 +53,6 @@ GameState::GameState(uint32_t num_proc_h, uint32_t num_proc_w, const uint32_t pi
 
 void GameState::next_generation()
 {
-#ifdef DEBUG
-  std::cout << "(" << rank << ") Board size: " << rows << " x " << cols << std::endl;
-#endif
   const auto start = std::chrono::system_clock::now();
   generation++;
   int master_rank = num_proc_h * num_proc_w - 1;
@@ -90,18 +87,17 @@ void GameState::next_generation()
 
 inline void GameState::process_next_generation()
 {
-  unsigned char *board_snipped = (unsigned char *)malloc((rows + 2) * (cols + 2) * sizeof(unsigned char));
+  std::vector<unsigned char> board_snipped((rows + 2) * (cols + 2));
   create_board_snipped(-1, rows + 1, -1, cols + 1, board_snipped);
-  unsigned char *new_board_snipped = (unsigned char *)malloc(rows * cols * sizeof(unsigned char));
-  calculate_snipped(new_board_snipped, board_snipped, rows + 2, cols + 2);
+
+  auto new_board_snipped = calculate_snipped( board_snipped, rows + 2, cols + 2);
   // Use memcpy for each row
   for (uint32_t r = 0; r < rows; ++r)
   {
     memcpy(board[r].data(), &new_board_snipped[r * cols], cols * sizeof(unsigned char));
   }
-  free(board_snipped);
-  free(new_board_snipped);
 }
+
 
 inline void GameState::mpi_next_generation()
 {
@@ -109,8 +105,8 @@ inline void GameState::mpi_next_generation()
   uint32_t chunk_width = cols / num_proc_w;
   const uint32_t snip_rows = chunk_height + 2;
   const uint32_t snip_cols = chunk_width + 2;
-  static std::vector<unsigned char> board_snipped_buffer;
-  board_snipped_buffer.resize(snip_rows * snip_cols);
+  static std::vector<unsigned char> board_snipped = {};
+  board_snipped.resize(snip_rows * snip_cols);
   std::vector<MPI_Request> send_requests;
   for (int32_t proc_h = 0; proc_h < num_proc_h; ++proc_h)
   {
@@ -121,12 +117,11 @@ inline void GameState::mpi_next_generation()
       int32_t start_col = proc_w * chunk_width - 1;
       int32_t end_row = start_row + snip_rows; // exclusive
       int32_t end_col = start_col + snip_cols; // exclusive
-      unsigned char *board_snipped = board_snipped_buffer.data();
+
       create_board_snipped(start_row, end_row, start_col, end_col, board_snipped);
       if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
       {
-        unsigned char *new_board_snipped = (unsigned char *)malloc(chunk_height * chunk_width * sizeof(unsigned char));
-        calculate_snipped(new_board_snipped, board_snipped, snip_rows, snip_cols);
+        auto new_board_snipped = calculate_snipped( board_snipped, snip_rows, snip_cols);
         // Use memcpy for each row instead of element-by-element
         const int32_t global_start_row = proc_h * chunk_height;
         const int32_t global_start_col = proc_w * chunk_width;
@@ -136,7 +131,6 @@ inline void GameState::mpi_next_generation()
                  &new_board_snipped[r * chunk_width],
                  chunk_width * sizeof(unsigned char));
         }
-        free(new_board_snipped);
       }
       else
       {
@@ -145,7 +139,7 @@ inline void GameState::mpi_next_generation()
         MPI_Request req_dim, req_data;
         callMPI(MPI_Isend(dim, 2, MPI_UINT32_T, dest_rank, 0, MPI_COMM_WORLD, &req_dim));
         send_requests.push_back(req_dim);
-        callMPI(MPI_Isend(board_snipped, snip_rows * snip_cols, MPI_UNSIGNED_CHAR, dest_rank, 0, MPI_COMM_WORLD, &req_data));
+        callMPI(MPI_Isend(board_snipped.data(), snip_rows * snip_cols, MPI_UNSIGNED_CHAR, dest_rank, 0, MPI_COMM_WORLD, &req_data));
         send_requests.push_back(req_data);
       }
     }
@@ -163,8 +157,9 @@ inline void GameState::mpi_next_generation()
       if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
         continue;
       int source_rank = proc_h * num_proc_w + proc_w;
-      unsigned char *new_board_snipped = (unsigned char *)malloc(chunk_height * chunk_width * sizeof(unsigned char));
-      callMPI(MPI_Recv(new_board_snipped, chunk_height * chunk_width, MPI_UNSIGNED_CHAR, source_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
+
+      std::vector<unsigned char> new_board_snipped(chunk_height * chunk_width);
+      callMPI(MPI_Recv(new_board_snipped.data(), chunk_height * chunk_width, MPI_UNSIGNED_CHAR, source_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
       // Use memcpy for each row instead of element-by-element
       const int32_t global_start_row = proc_h * chunk_height;
       const int32_t global_start_col = proc_w * chunk_width;
@@ -174,14 +169,13 @@ inline void GameState::mpi_next_generation()
                &new_board_snipped[r * chunk_width],
                chunk_width * sizeof(unsigned char));
       }
-      free(new_board_snipped);
     }
   }
   barrier();
   std::swap(board, other_board);
 }
 
-inline void GameState::create_board_snipped(int32_t start_row, int32_t end_row, int32_t start_col, int32_t end_col, unsigned char *board_snipped)
+inline void GameState::create_board_snipped(int32_t start_row, int32_t end_row, int32_t start_col, int32_t end_col, std::vector<unsigned char> &board_snipped)
 {
   const uint32_t snip_rows = end_row - start_row;
   const uint32_t snip_cols = end_col - start_col;
@@ -269,7 +263,7 @@ void GameState::render_board(int32_t pos_h, int32_t pos_w, int32_t show_h, int32
 {
 #ifdef DEBUG
   std::cout << "Rendering board: " << std::endl;
-  print_board();
+  //print_board();
 #endif
   for (int r = 0; r < show_h; ++r)
   {
@@ -358,9 +352,6 @@ void GameState::initialize_board(const uint32_t alive_prob)
 
 void GameState::produce_large_spaceship(const uint32_t pos_w)
 {
-#ifdef DEBUG
-  std::cout << "Producing large spaceship at position (" << pos_h << ", " << pos_w << ")" << std::endl;
-#endif
 #pragma omp parallel for schedule(static)
   for (int32_t pos_h = 10; pos_h < rows; pos_h += 10)
   {
