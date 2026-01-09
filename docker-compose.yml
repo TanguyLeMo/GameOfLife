@@ -1,0 +1,10 @@
+services:
+  gameoflife:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: game-of-life
+    image: game-of-life:latest
+    runtime: nvidia
+    gpus: all
+    working_dir: /workspace/build
