@@ -88,7 +88,7 @@ int main(int argc, char **argv)
                   game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
             //game->register_at_renderer();
             //render.start();
-            while (true )
+            while (true)
             {
                   game->next_generation();
             }
@@ -104,8 +104,10 @@ int main(int argc, char **argv)
 #endif
                   callMPI(MPI_Recv(dim.data(), 2, MPI_UINT32_T, master_rank, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
 
-                  std::vector<unsigned char> board_snipped_vector(dim[0] * dim[1]);
-                  std::vector<unsigned char>new_board_snipped_vector((dim[0] -2) * (dim[1] - 2) );
+                  std::vector<unsigned char> board_snipped_vector;
+                  board_snipped_vector.resize(dim[0] * dim[1]);
+                  std::vector<unsigned char>new_board_snipped_vector;
+                  new_board_snipped_vector.resize((dim[0] -2) * (dim[1] - 2) );
 #ifdef DEBUG
                   std::cout << "(" << rank << ") Received dim: " << dim[0] << " x " << dim[1] << std::endl;
                   std::cout << "(" << rank << ") Receiving board snipped data from master process..." << std::endl;
