@@ -23,7 +23,7 @@ public:
   void print_board() const;
   void test_modus(std::string name);
   void save_frame(std::string filename, int32_t height, int32_t width);
-  static void calculate_snipped(std::vector<unsigned char> &out, const std::vector<unsigned char> &board_snipped, uint32_t rows, uint32_t cols);
+  static std::vector<unsigned char> calculate_snipped(const std::vector<unsigned char> &board_snipped, uint32_t rows, uint32_t cols);
 
 private:
   std::vector<std::vector<unsigned char>> board;

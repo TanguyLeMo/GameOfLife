@@ -90,7 +90,8 @@ int main(int argc, char **argv)
             game->register_at_renderer();
             render.start();
 #else
-            for (auto index = 0; index < 20; index++)
+
+            for (auto index = 0; index < 200; index++)
             {
                   game->next_generation();
             }
@@ -117,7 +118,7 @@ int main(int argc, char **argv)
 #endif
                   callMPI(MPI_Recv(board_snipped_vector.data(), dim[0] * dim[1], MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
 
-                  GameState::calculate_snipped(new_board_snipped_vector, board_snipped_vector, dim[0], dim[1]);
+                  new_board_snipped_vector = GameState::calculate_snipped(board_snipped_vector, dim[0], dim[1]);
                   dim[0] -= 2;
                   dim[1] -= 2;
 #ifdef DEBUG

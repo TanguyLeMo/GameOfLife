@@ -22,7 +22,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI    "Enable MPI" ON)
 
-option(ENABLE_BENCHMARK "Build benchmark mode (no rendering loop)" OFF)
+option(ENABLE_BENCHMARK "Build benchmark mode (no rendering loop)" ON)
 option(ENABLE_VERBOSE_DEBUG "printing debug variables at runtime" OFF)
 option(ENABLE_LARGE_SPACE_SHIP "determined set how game of Life" OFF)
 
@@ -48,7 +48,7 @@ add_executable(GameOfLife
 )
 
 target_compile_definitions(GameOfLife PRIVATE
-        $<$<BOOL:${ENABLE_VERBOSE_DEBUG}>:VERBOSE_DEBUG>
+        $<$<BOOL:${ENABLE_VERBOSE_DEBUG}>:DEBUG>
         $<$<BOOL:${ENABLE_LARGE_SPACE_SHIP}>:LARGE_SPACE_SHIP>
         $<$<BOOL:${ENABLE_CUDA}>:USE_CUDA>
         $<$<BOOL:${ENABLE_OPENMP}>:USE_OPENMP>
