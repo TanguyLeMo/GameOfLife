@@ -4,6 +4,7 @@ option(ENABLE_CUDA   "Build with CUDA support" ON)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI    "Enable MPI" ON)
 
+
 # this needs to be so early to ensure proper CUDA support
 if(ENABLE_CUDA)
 set(CMAKE_CUDA_STANDARD 20)
@@ -21,7 +22,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(ENABLE_OPENMP "Enable OpenMP" ON)
 option(ENABLE_MPI    "Enable MPI" ON)
 
-
+option(ENABLE_BENCHMARK "Build benchmark mode (no rendering loop)" OFF)
 option(ENABLE_VERBOSE_DEBUG "printing debug variables at runtime" OFF)
 option(ENABLE_LARGE_SPACE_SHIP "determined set how game of Life" OFF)
 
@@ -32,6 +33,10 @@ message(STATUS "  ENABLE_OPENMP          = ${ENABLE_OPENMP}")
 message(STATUS "  ENABLE_MPI             = ${ENABLE_MPI}")
 message(STATUS "  ENABLE_VERBOSE_DEBUG   = ${ENABLE_VERBOSE_DEBUG}")
 message(STATUS "  ENABLE_LARGE_SPACE_SHIP= ${ENABLE_LARGE_SPACE_SHIP}")
+message(STATUS "  ENABLE_BENCHMARK       = ${ENABLE_BENCHMARK}")
+
+
+
 
 add_executable(GameOfLife
         Include/app/main.cpp
@@ -48,6 +53,7 @@ target_compile_definitions(GameOfLife PRIVATE
         $<$<BOOL:${ENABLE_CUDA}>:USE_CUDA>
         $<$<BOOL:${ENABLE_OPENMP}>:USE_OPENMP>
         $<$<BOOL:${ENABLE_MPI}>:USE_MPI>
+        $<$<BOOL:${ENABLE_BENCHMARK}>:BENCHMARK>
 )
 
 target_include_directories(GameOfLife

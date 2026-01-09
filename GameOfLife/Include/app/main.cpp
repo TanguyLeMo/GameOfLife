@@ -86,12 +86,15 @@ int main(int argc, char **argv)
             }
             else
                   game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
-            //game->register_at_renderer();
-            //render.start();
-            while (true)
+#ifndef BENCHMARK
+            game->register_at_renderer();
+            render.start();
+#else
+            for (auto index = 0; index < 20; index++)
             {
                   game->next_generation();
             }
+#endif
       }
       else
       {
