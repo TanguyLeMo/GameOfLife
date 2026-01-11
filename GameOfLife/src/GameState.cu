@@ -41,10 +41,8 @@ __global__ void kernel(const unsigned char *board_snipped, uint32_t cols, unsign
   }
 }
 
-std::vector<unsigned char>  GameState::calculate_snipped(const std::vector<unsigned char> &board_snipped, const uint32_t rows, const uint32_t cols)
-{
-  std::vector<unsigned char> out = {};
-  out.reserve(rows * cols);
+void GameState::calculate_snipped(std::vector<unsigned char> &out, const std::vector<unsigned char> &board_snipped, const uint32_t rows, const uint32_t cols){
+
   const auto start = std::chrono::system_clock::now();
   const uint32_t inner_rows = rows - 2;
   const uint32_t inner_cols = cols - 2;
@@ -82,5 +80,4 @@ std::vector<unsigned char>  GameState::calculate_snipped(const std::vector<unsig
   const auto end = std::chrono::system_clock::now();
   const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
   std::cout << "GPU Calculation Time: " << duration << " \n";
-  return out;
 }

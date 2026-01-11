@@ -4,10 +4,8 @@
 
 #include <iostream>
 #include <vector>
-#include <span>
 #include <cstdlib>
 #include <chrono>
-#include <numeric>
 #include <random>
 #include <algorithm>
 #include <omp.h>
@@ -15,7 +13,6 @@
 #include <filesystem>
 #include <format>
 #include <mpi.h>
-#include <cuda_runtime.h>
 
 GameState::GameState(const uint32_t rows, const uint32_t cols, uint32_t num_proc_h, uint32_t num_proc_w, const uint32_t pixel_size, const uint32_t refresh_rate, const uint32_t aliveProb, const bool circular, Render &render)
     : circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate), num_proc_h(num_proc_h), num_proc_w(num_proc_w), rows(rows), cols(cols)
@@ -55,8 +52,9 @@ void GameState::next_generation()
 {
   const auto start = std::chrono::system_clock::now();
   generation++;
-  int master_rank = num_proc_h * num_proc_w - 1;
-  if (master_rank == 0)
+  const int master_rank = num_proc_h * num_proc_w - 1;
+  const auto one_mpi_process = master_rank == 0;
+  if (one_mpi_process)
   {
     process_next_generation();
   }
@@ -90,9 +88,7 @@ inline void GameState::process_next_generation()
   std::vector<unsigned char> board_snipped =  {};
   board_snipped.reserve((rows + 2) * (cols + 2));
   create_board_snipped(-1, rows + 1, -1, cols + 1, board_snipped);
-  //std::vector<unsigned char>new_board_snipped =  {};
-  //new_board_snipped.reserve(rows * cols);
-  auto new_board_snipped = calculate_snipped(board_snipped, rows + 2, cols + 2);
+  calculate_snipped(this->new_board_snipped, board_snipped, rows + 2, cols + 2);
   // Use memcpy for each row
   for (uint32_t r = 0; r < rows; ++r)
   {
@@ -100,14 +96,13 @@ inline void GameState::process_next_generation()
   }
 }
 
-
 inline void GameState::mpi_next_generation()
 {
   uint32_t chunk_height = rows / num_proc_h;
   uint32_t chunk_width = cols / num_proc_w;
   const uint32_t snip_rows = chunk_height + 2;
   const uint32_t snip_cols = chunk_width + 2;
-  static std::vector<unsigned char> board_snipped = {};
+  std::vector<unsigned char> board_snipped = {};
   board_snipped.reserve(snip_rows * snip_cols);
   std::vector<MPI_Request> send_requests;
   for (int32_t proc_h = 0; proc_h < num_proc_h; ++proc_h)
@@ -123,10 +118,7 @@ inline void GameState::mpi_next_generation()
       create_board_snipped(start_row, end_row, start_col, end_col, board_snipped);
       if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
       {
-        //std::vector<unsigned char> new_board_snipped = {};
-        //new_board_snipped.reserve(chunk_width * chunk_height);
-
-         auto new_board_snipped = calculate_snipped(board_snipped, snip_rows, snip_cols);
+         calculate_snipped(this->new_board_snipped, board_snipped, snip_rows, snip_cols);
         // Use memcpy for each row instead of element-by-element
         const int32_t global_start_row = proc_h * chunk_height;
         const int32_t global_start_col = proc_w * chunk_width;
@@ -163,16 +155,16 @@ inline void GameState::mpi_next_generation()
         continue;
       int source_rank = proc_h * num_proc_w + proc_w;
 
-      std::vector<unsigned char> new_board_snipped= {};
-      new_board_snipped.reserve(chunk_height * chunk_width);
-      callMPI(MPI_Recv(new_board_snipped.data(), chunk_height * chunk_width, MPI_UNSIGNED_CHAR, source_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
+      std::vector<unsigned char> current_board_snipped = {};
+      current_board_snipped.reserve(chunk_height * chunk_width);
+      callMPI(MPI_Recv(current_board_snipped.data(), chunk_height * chunk_width, MPI_UNSIGNED_CHAR, source_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
       // Use memcpy for each row instead of element-by-element
       const int32_t global_start_row = proc_h * chunk_height;
       const int32_t global_start_col = proc_w * chunk_width;
       for (int32_t r = 0; r < chunk_height; ++r)
       {
         memcpy(&other_board[global_start_row + r][global_start_col],
-               &new_board_snipped[r * chunk_width],
+               &current_board_snipped[r * chunk_width],
                chunk_width * sizeof(unsigned char));
       }
     }
@@ -328,6 +320,7 @@ void GameState::initialize_board(const uint32_t alive_prob)
 {
   board.resize(rows, std::vector<unsigned char>(cols, 0));
   other_board.resize(rows, std::vector<unsigned char>(cols, 0));
+  this->new_board_snipped.resize(rows*cols);
 #ifdef LARGE_SPACESHIP
   produce_large_spaceship();
 #else

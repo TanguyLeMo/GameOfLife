@@ -23,11 +23,13 @@ public:
   void print_board() const;
   void test_modus(std::string name);
   void save_frame(std::string filename, int32_t height, int32_t width);
-  static std::vector<unsigned char> calculate_snipped(const std::vector<unsigned char> &board_snipped, uint32_t rows, uint32_t cols);
+
+  static void calculate_snipped(std::vector<unsigned char> &out, const std::vector<unsigned char> &board_snipped, uint32_t rows, uint32_t cols);
 
 private:
   std::vector<std::vector<unsigned char>> board;
   std::vector<std::vector<unsigned char>> other_board;
+  std::vector<unsigned char> new_board_snipped;
   uint32_t rows;
   uint32_t cols;
   uint32_t num_proc_h;
@@ -51,4 +53,6 @@ private:
   void produce_large_spaceship(uint32_t pos_w = 5);
   TIME_DELTA_DURATION_TYPE calculate_avg_time_delta() const;
   void PPM_writer(const std::string &name, uint32_t height, uint32_t width);
+  unsigned char *gpu_board_snipped = nullptr;
+  unsigned char *gpu_out = nullptr;
 };
