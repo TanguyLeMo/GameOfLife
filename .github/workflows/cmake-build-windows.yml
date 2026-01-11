@@ -1,4 +1,4 @@
-name: CMake Build (Windows)
+name: Build - Windows (CUDA off)
 
 on:
   workflow_dispatch:
@@ -49,7 +49,7 @@ jobs:
             }
           $srcInclude = Join-Path $pkg.FullName "Include"
           $srcLib64   = Join-Path $pkg.FullName "Lib\x64"
-          
+
           Write-Host "Using package folder: $($pkg.FullName)"
           Get-ChildItem $pkg.FullName | Out-Host
 
@@ -82,15 +82,16 @@ jobs:
       - name: Configure CMake (Windows)
         shell: bash
         run: |
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'Release' }}"
           cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Ninja" \
-          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
           -DENABLE_OPENMP=ON \
           -DENABLE_MPI=ON \
           -DENABLE_CUDA=OFF
 
       - name: Build project
         shell: bash
-        run: cmake --build "$WS/build" --config Release --verbose
+        run: cmake --build "$WS/build" --config "${{ github.event.inputs.build_type || 'Release' }}" --verbose
 
       - name: Verify executable was created
         shell: bash

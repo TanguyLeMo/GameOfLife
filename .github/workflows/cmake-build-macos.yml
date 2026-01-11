@@ -1,4 +1,4 @@
-name: CMake Build (macOS)
+name: Build - macOS (CUDA off)
 
 on:
   workflow_dispatch:
@@ -35,9 +35,10 @@ jobs:
       - name: Configure CMake (macOS)
         shell: bash
         run: |
+          BUILD_TYPE="${{ github.event.inputs.build_type || 'Release' }}"
           BREW_PREFIX="$(brew --prefix)"
           cmake -S "$WS/GameOfLife" -B "$WS/build" -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
             -DENABLE_OPENMP=ON \
             -DENABLE_MPI=ON \
             -DENABLE_CUDA=OFF \
@@ -45,7 +46,7 @@ jobs:
 
       - name: Build project
         shell: bash
-        run: cmake --build "$WS/build" --config Release --verbose
+        run: cmake --build "$WS/build" --config "${{ github.event.inputs.build_type || 'Release' }}" --verbose
 
       - name: Verify executable was created
         shell: bash

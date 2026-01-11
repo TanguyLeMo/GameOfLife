@@ -4,30 +4,20 @@ This directory contains GitHub Actions CI/CD workflows for the Game-Of-Life proj
 
 ## Workflows
 
-### cmake-build.yml
-**Purpose**: Verify CMake builds project successfully across all platforms
+- **Build - Linux (CUDA off)**: Release/Debug build on Ubuntu with OpenMP + MPI and CUDA disabled. Status check: `Build - Linux (CUDA off) / build-linux`.
+- **Build - macOS (CUDA off)**: Release/Debug build on macOS with OpenMP + MPI and CUDA disabled. Status check: `Build - macOS (CUDA off) / build-macos`.
+- **Build - Windows (CUDA off)**: Release/Debug build on Windows with OpenMP + MPI and CUDA disabled. Status check: `Build - Windows (CUDA off) / build-windows`.
+- **Build - Linux (CUDA on)**: Compile-only CUDA-enabled build on Ubuntu to validate CUDA toolchain presence. Status check: `Build - Linux (CUDA on) / build-linux-cuda`.
+- **Build - Windows (CUDA on)**: Compile-only CUDA-enabled build on Windows (toolkit installed via Chocolatey). Status check: `Build - Windows (CUDA on) / build-windows-cuda`.
+- **Memcheck - Linux (Valgrind)**: Dedicated Valgrind run on Ubuntu; build uses CUDA disabled. Status check: `Memcheck - Linux (Valgrind) / valgrind-linux`.
 
-- **Trigger**: On PR/push to `main`, `dev`, or `25-*` branches
-- **Runs on**: Ubuntu, macOS, Windows (latest versions)
-- **Steps**:
-  1. Install platform-specific build dependencies
-  2. Configure CMake with Release settings
-  3. Build the project
-  4. Verify executable was created successfully
-
-**Status Check Name**: `build (os-name)`
-
-**Required for merging**: ✓ YES (on `main` and `dev`)
-
----
+All workflows trigger on push/PR to `main` and `develop`, plus manual `workflow_dispatch` with optional `build_type` input.
 
 ## Adding New Workflows
 
-When adding new workflows:
-
-1. Create `.yml` file in this directory
-2. Update this README with workflow details
-3. If it should block PRs, add to branch protection rules (see BRANCH_PROTECTION_RULES.md)
+1. Create `.yml` file in this directory.
+2. Update this README with workflow details and expected status-check names.
+3. If it should block PRs, add it to branch protection rules (see BRANCH_PROTECTION_RULES.md).
 
 ## Implementation Notes
 
@@ -53,10 +43,10 @@ This approach:
 
 ## Troubleshooting Workflows
 
-- **Workflow not running?** Check that file is named `*.yml` and has valid syntax
-- **Status check not appearing?** The workflow must have run at least once
-- **Permission denied errors?** Check GitHub Actions secrets and runner permissions
-- **Git checkout failures?** Ensure the runner has git installed (included by default)
-- **Build failures?** See CONTRIBUTING.md for local build verification steps
+- **Workflow not running?** Check that file is named `*.yml` and has valid syntax.
+- **Status check not appearing?** The workflow must have run at least once.
+- **Permission denied errors?** Check GitHub Actions secrets and runner permissions.
+- **Git checkout failures?** Ensure the runner has git installed (included by default).
+- **Build failures?** See CONTRIBUTING.md for local build verification steps.
 
-For detailed configuration, see `../../BRANCH_PROTECTION_RULES.md`
+For detailed configuration, see `../../BRANCH_PROTECTION_RULES.md`.
