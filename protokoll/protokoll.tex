@@ -5,10 +5,10 @@
 %   Titel und Metadaten
 % ----------------------------------------------------------------------
 \title{Protokoll Game of Life}
-\author{Arthur Zeidler, Hannes GuteFrage?, Sebastian Behr, Tanguy Le Morzadec}
+\author{Arthur Zeidler\\Hannes GuteFrage?\\Sebastian Behr\\Tanguy Le Morzadec}
 \date{\today}
 
-\documentclass[12pt,a4paper]{article} % Schriftgröße 12pt, Papierformat A4
+\documentclass[12pt,a4paper]{paper} % Schriftgröße 12pt, Papierformat A4
 
 \input{preamble}
 \begin{document}
@@ -31,10 +31,12 @@
 % ----------------------------------------------------------------------
 \pagenumbering{arabic}
 
-\input{einführung}
+\include{einführung}
 
-\input{hauptteil}
+\include{terminologie}
 
-\input{schluss}
+\include{implementierung}
+
+\include{schluss}
 
 \end{document}

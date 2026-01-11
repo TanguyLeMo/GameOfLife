@@ -1,0 +1,33 @@
+\section{Terminologie}
+Um missverständnisse im verlauf dieser Arbeit zu vermeiden, werden im folgenden einige Bergiffe definiert und erläutert.
+
+\textbf{GameState:}\\
+Der Gamestate, ist die Klasse, in welcher der aktuelle Zustand der Simulation gespeichert wird. Dieser beinhaltet das Feld, die Größe des Felds und notwendige Methoden.
+
+\textbf{Zelle:}\\
+Die Zelle, ist ein einzelnes Element des Spielfelds und kann durch zwei Idize beschrieben werden.
+Dabei ist der erste Index immer die Reihe und der zweite Index die Spalte in der sich die Zelle befindet.
+Jede Zelle kann entweder lebendig oder tot sein.
+
+\textbf{Zirkuläres Feld:}\\
+Ein Zirkuläres Feld, bedeutet, dass die Ränder des Spielfelds miteinander verbunden sind.
+Somit hat jede Zelle immer acht Nachbarn, auch wenn sie sich am Rand des Spielfelds befindet.
+Die Zelle an Position (0, 0) hat somit die Zelle an Position (height-1, width-1) als oberen linken Nachbar.
+
+\textbf{Large\_Space\_Ship:}\\
+Ein Large\_Space\_Ship, ist eine spezielle Anordnung von lebendigen Zellen, welche sich über mehrere Generationen hinweg in eine bestimmte Richtung bewegt.
+
+\textbf{Generation:}\\
+Eine Generation, beschreibt einen einzelnen Zeitschritt in der Simulation. In jeder Generation wird der Zustand des Spielfelds basierend auf den Regeln des Game of Life aktualisiert.
+
+\textbf{Nachbar:}\\
+Die Nachbarn einer Zelle, sind die acht angrenzenden Zellen, welche den Zustand der Zelle in der nächsten Generation beeinflussen.
+
+\textbf{Chunk/ Snipped:}\\
+Ein chunk ist ein Teil des Spielfelds, welcher von einem einzelnen Prozess oder Thread bearbeitet wird.
+
+\textbf{Master/ Masterprozess:}\\
+Der Master oder Masterprozess, ist der Prozess, welcher die gesamte Simulation koordiniert, die Arbeit an andere Prozesse verteilt, die Ergebnisse samelt und die Visualisierung steuert.
+
+\textbf{Worker/ Workerprozess:}\\
+Der Worker oder Workerprozess, ist ein Prozess, welcher einen Teil der Arbeit übernimmt, die ihm vom Masterprozess zugewiesen wurde.
