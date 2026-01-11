@@ -1,0 +1,141 @@
+name: Build - Windows (CUDA on)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "CMake Build Type (Debug/Release)"
+        required: false
+        default: "Release"
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-windows-cuda:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        run: |
+          git init
+          git remote add origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          git fetch origin ${{ github.ref }}
+          git checkout FETCH_HEAD
+        shell: bash
+
+      - name: Install dependencies (Windows + CUDA)
+        run: |
+          choco install cmake cuda -y
+        shell: powershell
+
+      - name: Setup MSVC environment
+        shell: powershell
+        run: |
+          $vsPath = & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          if ($vsPath) {
+            Write-Host "Found Visual Studio at: $vsPath"
+            echo "VS_PATH=$vsPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          } else {
+            Write-Host "Visual Studio not found, using default Windows SDK"
+          }
+
+      - name: Install Microsoft MPI via NuGet
+        shell: powershell
+        run: |
+          Write-Host "Installing Microsoft MPI SDK via NuGet..."
+          nuget install msmpisdk -OutputDirectory "$env:TEMP\nuget"
+
+          $pkg = Get-ChildItem "$env:TEMP\nuget" -Directory |
+                 Where-Object { $_.Name -match '^msmpisdk(\.|$)|^MSMPISDK\.' } |
+                 Sort-Object Name -Descending |
+                 Select-Object -First 1
+
+          if (!$pkg) {
+            Write-Host "Could not find extracted msmpisdk folder under $env:TEMP\nuget"
+            Get-ChildItem "$env:TEMP\nuget" | Out-Host
+            exit 1
+            }
+          $srcInclude = Join-Path $pkg.FullName "Include"
+          $srcLib64   = Join-Path $pkg.FullName "Lib\x64"
+
+          Write-Host "Using package folder: $($pkg.FullName)"
+          Get-ChildItem $pkg.FullName | Out-Host
+
+          if (!(Test-Path $srcInclude)) { Write-Host "Missing include folder: $srcInclude"; exit 1 }
+          if (!(Test-Path $srcLib64))   { Write-Host "Missing lib folder: $srcLib64"; exit 1 }
+
+          $dstBase    = "C:\Program Files (x86)\Microsoft SDKs\MPI"
+          $dstInclude = Join-Path $dstBase "Include"
+          $dstLib64   = Join-Path $dstBase "Lib\x64"
+
+          New-Item -ItemType Directory -Force -Path $dstInclude | Out-Null
+          New-Item -ItemType Directory -Force -Path $dstLib64   | Out-Null
+
+          Copy-Item -Recurse -Force "$srcInclude\*" $dstInclude
+          Copy-Item -Recurse -Force "$srcLib64\*"   $dstLib64
+
+          Write-Host "Mirrored MS MPI SDK from $($pkg.FullName) to $dstBase"
+          if (!(Test-Path (Join-Path $dstInclude "mpi.h"))) { Write-Host "mpi.h not found after copy"; exit 1 }
+          if (!(Test-Path (Join-Path $dstLib64 "msmpi.lib"))) { Write-Host "msmpi.lib not found after copy"; exit 1 }
+
+      - name: Initialize CUDA toolchain paths
+        shell: powershell
+        run: |
+          $cudaRoot = Get-ChildItem "${env:ProgramFiles}\NVIDIA GPU Computing Toolkit\CUDA" -Directory |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+          if (-not $cudaRoot) { Write-Host "CUDA installation not found"; exit 1 }
+
+          $cudaPath = $cudaRoot.FullName
+          Write-Host "Using CUDA from: $cudaPath"
+
+          "CUDA_PATH=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CUDAToolkit_ROOT=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CUDACXX=$cudaPath\bin\nvcc.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CudaToolkitDir=$cudaPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "$cudaPath\bin"       | Out-File -FilePath $env:GITHUB_PATH -Append
+          "$cudaPath\libnvvp"   | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Verify nvcc
+        shell: bash
+        run: nvcc --version
+
+      - name: Normalize workspace path (POSIX)
+        shell: bash
+        run: echo "WS=${GITHUB_WORKSPACE//\\/\/}" >> $GITHUB_ENV
+
+      - name: Create build directory
+        shell: bash
+        run: cmake -E make_directory "$WS/build"
+
+      - name: Configure CMake (Windows - CUDA enabled)
+        shell: bash
+        run: |
+          cmake -S "$WS/GameOfLife" -B "$WS/build" -G "Visual Studio 17 2022" -A x64 \
+          -DCMAKE_CUDA_COMPILER="$CUDA_PATH/bin/nvcc.exe" \
+          -DCUDAToolkit_ROOT="$CUDA_PATH" \
+          -DCUDA_TOOLKIT_ROOT_DIR="$CUDA_PATH" \
+          -DENABLE_OPENMP=ON \
+          -DENABLE_MPI=ON \
+          -DENABLE_CUDA=ON
+
+      - name: Build project
+        shell: bash
+        run: cmake --build "$WS/build" --config "${{ github.event.inputs.build_type || 'Release' }}" --verbose
+
+      - name: Verify executable was created
+        shell: bash
+        run: |
+          WS_POSIX="$WS"
+          if [[ -f "$WS_POSIX/build/GameOfLife.exe" ]]; then
+            echo "✓ GameOfLife.exe created (single-config)"
+          elif [[ -f "$WS_POSIX/build/Release/GameOfLife.exe" ]]; then
+            echo "✓ GameOfLife.exe created (multi-config)"
+          else
+            echo "✗ GameOfLife.exe NOT found";
+            echo "Contents of build dir:";
+            ls -la "$WS_POSIX/build" || true;
+            exit 1
+          fi
