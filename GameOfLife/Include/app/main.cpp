@@ -61,9 +61,9 @@ int main(int argc, char **argv)
 #endif
 		// Define simulation parameters
 		// number of rows
-		constexpr std::uint32_t height = 512;
+		constexpr std::uint32_t height = 1080;
 		// number of columns
-		constexpr std::uint32_t width = 1028;
+		constexpr std::uint32_t width = 1920;
 		// size of each cell in pixels
 		constexpr std::uint32_t pixel_size = 2;
 		// refresh rate in milliseconds
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
 		// render.start();
 		while (multiply < 64)
 		{
-			game->test_modus("testMPI");
+			game->test_modus("testMPIN1");
 			multiply = +2;
 		}
 	}
