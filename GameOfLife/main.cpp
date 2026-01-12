@@ -24,7 +24,7 @@ int main(int argc, char **argv)
 	{
 		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, false, render, GameState::SEED::random);
 		game.test_modus("testOMP");
-		multiply++;
+		multiply += 2;
 	}
 
 	return 0;
