@@ -83,7 +83,6 @@ void GameState::initialize_board(const std::int32_t rows, const std::int32_t col
     board.resize(rows, std::vector<bool>(cols, false));
     if (Seed == GameState::SEED::random)
     {
-#pragma omp parallel for collapse(2)
         for (std::int32_t r = 0; r < rows; ++r)
         {
             for (std::int32_t c = 0; c < cols; ++c)
@@ -99,7 +98,6 @@ void GameState::initialize_board(const std::int32_t rows, const std::int32_t col
     }
     else if (Seed == GameState::SEED::large_spaceship)
     {
-#pragma omp parallel for collapse(2)
         for (int r = 0; r < rows; ++r)
         {
             for (int c = 0; c < cols; ++c)
@@ -174,7 +172,6 @@ void GameState::next_generation()
     const auto rows = board.size();
     const auto cols = board[0].size();
     const auto start = std::chrono::system_clock::now();
-#pragma omp parallel for collapse(2)
     for (int r = 0; r < rows; ++r)
     {
         for (int c = 0; c < cols; ++c)
