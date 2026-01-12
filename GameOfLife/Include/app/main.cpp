@@ -88,6 +88,7 @@ int main(int argc, char **argv)
 		// render.start();
 		while (multiply < 64)
 		{
+			game = new GameState(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
 			game->test_modus("testMPIN1");
 			multiply += 2;
 		}
