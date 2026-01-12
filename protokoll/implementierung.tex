@@ -40,7 +40,7 @@ Das zweifache Modulo stellt sicher, dass negative Indizes korrekt umgewandelt we
 Nachdem das Snipped erstellt wurde, kann die Berechnung der nächsten Generation für diesen Chunk durchgeführt werden.
 Hierfür wird die Funktion calculate\_board\_snipped verwendet.
 
-\subsection{calculate\_board\_snipped}
+\subsubsection{calculate\_board\_snipped} % Tanguy
 Die Calculate\_board\_snipped Funktion, ist nur ein wrapper um die eigentliche Berechnung der nächsten Generation durchzuführen.
 Die tatsächliche Berechnung der nächsten Generation wird nicht von der CPU durchgeführt, sondern von der GPU mithilfe von CUDA.
 Damit die GPU die Berechnung durchführen kann, müssen die Daten zunächst in den GPU Speicher kopiert werden.
@@ -68,9 +68,11 @@ Nachdem der Kernel die Berechnung abgeschlossen hat, werden die Daten des neuen 
 
 Nachdem die Berechnung der nächsten Generation abgeschlossen ist, wird der gesamte neue Zustand des Felds in das Hauptboard übernommen.
 
-\subsection{Ein Prozess}
+\subsection{Ein Prozess} % Arthur
 Wenn das Programm mit nur einem Prozess gestartet wurden, bedeute das, dass die gesamte Berechnung der nächsten Generation in einem Prozess durchgeführt wird und keine Daten an andere Prozesse gesendet oder von anderen Prozessen empfangen werden müssen.
 In diesem Fall, wird die funktion \nameref{section:create_board_snipped} mit den Indizes (-1, height + 1) und (1, width + 1) aufgerufen, um das gesamte Board zu erstellen.
 Anschließend wird die Funktion \nameref{section:calculate_board_snipped} aufgerufen, um die nächste Generation für das gesamte Board zu berechnen.
 
-\subsection{Mehrere Prozesse}
+\subsection{Mehrere Prozesse} % Sebastian
+
+\subsection{}
