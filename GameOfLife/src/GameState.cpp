@@ -375,12 +375,12 @@ void GameState::test_modus(std::string name)
     file.open(path);
     file << "Generation, Aktuell, Mittelwert" << std::endl;
     uint32_t generation = 0;
-    while (generation < 200)
+    while (generation <= 50)
     {
         std::cout << "Generation: " << generation << std::endl;
         this->next_generation();
         generation++;
-        if (generation >= 100 && generation % 10 == 0)
+        if (generation >= 10 && generation % 10 == 0)
         {
             const auto avg = calculate_avg_time_delta();
             file << generation << "," << time_delta[generation % time_delta.size()] << "," << avg << std::endl;
