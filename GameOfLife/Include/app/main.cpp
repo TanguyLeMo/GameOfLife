@@ -89,7 +89,7 @@ int main(int argc, char **argv)
 		while (multiply < 64)
 		{
 			game->test_modus("testMPI");
-			multiply++;
+			multiply = +2;
 		}
 	}
 	else
