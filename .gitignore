@@ -26,3 +26,4 @@
 .vscode/*
 build/*
 /GameOfLife/x64/
+**/*.ppm

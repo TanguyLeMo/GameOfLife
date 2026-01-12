@@ -89,7 +89,7 @@ int main(int argc, char **argv)
 		while (multiply < 64)
 		{
 			game->test_modus("testMPIN1");
-			multiply = +2;
+			multiply += 2;
 		}
 	}
 	else
