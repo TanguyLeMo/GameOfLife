@@ -1,8 +1,8 @@
 
 \section{Implementierung}
-Die Finale version der Implementierung besitzt Abschnitte welche mit hilfe von OpenMP parallelisiert wurden, Abschnitte welche mit hilfe von MPI auf verschiedene Rechner verteilt werden können und nutzt CUDA um die Berechnung der nächsten Generation auf der GPU durchzuführen.
-Nachdem das programm gestartet wurde, wird das Board initialisiert heirbei wird das Board entweder mit Large\_Space\_Ship anordnungen gefüllt oder zufällig mit lebendigen und toten Zellen.
-Um die generierung des zufälligen Boards zu beschleunigen, wird dieser Vorgang mit Hilfe von OpenMP parallelisiert.
+Die finale Version der Implementierung besitzt Abschnitte welche mit Hilfe von OpenMP parallelisiert wurden, Abschnitte welche mithilfe von MPI auf verschiedene Rechner verteilt werden können und nutzt CUDA um die Berechnung der nächsten Generation auf der GPU durchzuführen.
+Nachdem das Programm gestartet wurde, wird das Board initialisiert heirbei wird das Board entweder mit Large\_Space\_Ship anordnungen gefüllt oder zufällig mit lebendigen und toten Zellen.
+Um die Generierung des zufälligen Boards zu beschleunigen, wird dieser Vorgang mit Hilfe von OpenMP parallelisiert.
 Es werden so viele Threads erstellt wie der Rechner logische Kerne besitzt.
 Da das Füllen des Boards mit zufälligen Werten komplizierter ist, als einfache Berechnungen, ist es sinnvoller dies mit Threads zu parallelisieren anstatt die GPU zu verwenden.
 Wenn die Visualisierung aktiviert ist, wird ein Fenster geöffnet in welchem das Spielfeld dargestellt wird.
@@ -40,7 +40,7 @@ Das zweifache Modulo stellt sicher, dass negative Indizes korrekt umgewandelt we
 Nachdem das Snipped erstellt wurde, kann die Berechnung der nächsten Generation für diesen Chunk durchgeführt werden.
 Hierfür wird die Funktion calculate\_board\_snipped verwendet.
 
-\subsubsection{calculate\_board\_snipped} % Tanguy
+\subsubsection{calculate\_board\_snipped}\label{section:calculate_board_snipped} % Tanguy
 Die Calculate\_board\_snipped Funktion, ist nur ein wrapper um die eigentliche Berechnung der nächsten Generation durchzuführen.
 Die tatsächliche Berechnung der nächsten Generation wird nicht von der CPU durchgeführt, sondern von der GPU mithilfe von CUDA.
 Damit die GPU die Berechnung durchführen kann, müssen die Daten zunächst in den GPU Speicher kopiert werden.
@@ -68,10 +68,21 @@ Nachdem der Kernel die Berechnung abgeschlossen hat, werden die Daten des neuen 
 
 Nachdem die Berechnung der nächsten Generation abgeschlossen ist, wird der gesamte neue Zustand des Felds in das Hauptboard übernommen.
 
-\subsection{Ein Prozess} % Arthur
-Wenn das Programm mit nur einem Prozess gestartet wurden, bedeute das, dass die gesamte Berechnung der nächsten Generation in einem Prozess durchgeführt wird und keine Daten an andere Prozesse gesendet oder von anderen Prozessen empfangen werden müssen.
-In diesem Fall, wird die funktion \nameref{section:create_board_snipped} mit den Indizes (-1, height + 1) und (1, width + 1) aufgerufen, um das gesamte Board zu erstellen.
-Anschließend wird die Funktion \nameref{section:calculate_board_snipped} aufgerufen, um die nächste Generation für das gesamte Board zu berechnen.
+\subsection{Ein Prozess}
+
+Wird das Programm mit nur einem MPI-Prozess gestartet, erfolgt die vollständige Berechnung der nächsten Generation innerhalb dieses Prozesses. In diesem Ausführungsmodus findet keine Kommunikation über MPI statt. Der Ein-Prozess-Modus ist somit der einfachste Ausführungsfall und dient als Referenz für die später beschriebene Parallelisierung über mehrere Prozesse.
+
+Um Datenabhängigkeiten zwischen der aktuellen und der nächsten Generation zu vermeiden, wird für die Berechnung der neuen Generation ein separates Board verwendet. Das Spielfeld ist als zweidimensionaler Vektor implementiert. Dadurch ist ein direkter Zugriff auf Nachbarschaftsbeziehungen möglich, was die Behandlung der Randbedingungen vereinfacht.
+
+Zunächst wird für jede Generation mithilfe der Funktion \nameref{section:create_board_snipped} ein erweitertes Snippet des gesamten Spielfelds erzeugt. Dieses Snippet enthält den zusätzlichen Rand, der für die korrekte Nachbarschaftsberechnung erforderlich ist. Je nach Konfiguration werden die Randzellen entweder zyklisch abgebildet oder mit toten Zellen belegt.
+
+Anschließend erfolgt die Berechnung der nächsten Generation durch den Aufruf der Funktion \nameref{section:calculate_board_snipped}. Dabei übernimmt die CPU ausschließlich vorbereitende Aufgaben wie Speicherallokation und Datentransfer, während die eigentliche Zellberechnung mithilfe von CUDA vollständig auf der GPU durchgeführt wird. Da jede Zelle unabhängig berechnet wird, ergibt sich ein datenparalleles Berechnungsmuster, das sich gut für die Ausführung auf der GPU eignet.
+
+Nach Abschluss der GPU-Berechnung wird das Ergebnis in den Hauptspeicher zurückkopiert und in das zentrale Spielfeld übernommen. Erst nachdem alle Zellen aktualisiert wurden, wird das alte Board ersetzt. Dadurch wird ein konsistenter Übergang zwischen den Generationen sichergestellt.
+
+In diesem Ausführungsmodus kommt OpenMP ergänzend zum Einsatz, insbesondere bei der Initialisierung des Spielfelds und bei Hilfsoperationen. Dabei wird die Anzahl der verwendeten Threads zu Programmbeginn auf die maximale Anzahl verfügbarer logischer CPU-Kerne festgelegt. Da diese Aufgaben vergleichsweise verzweigt sind und nur einen geringen Rechenaufwand pro Generation verursachen, ist ihre Ausführung auf der CPU effizienter als eine Auslagerung auf die GPU.
+
+Der Ein-Prozess-Modus bildet somit die funktionale Grundlage der Implementierung und ermöglicht eine klare Trennung zwischen lokaler Berechnung und verteilter Parallelisierung mit MPI.
 
 \subsection{Mehrere Prozesse} % Sebastian
 
