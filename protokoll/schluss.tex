@@ -1,1 +1,64 @@
 \section{Schluss}
+\subsection{Ausblick} % Sebastian
+Es gibt noch einige weitere Möglichkeiten, das Programm effizienter zu gestalten.
+Da das bottleneck der Simulation der verwendete Speicher und das kopieren oder Senden dieser Daten ist, betreffen alle Optimierungen die Speicher nutzung.
+\subsubsection{Recycling der Snippet Daten beim Senden}
+In der Aktuellen implementierung, wird zu beginn jeder Berechnung, der nächsten Generation, das komplette Snippet an den Prozess gesendet.
+Die Daten die hier am Worker Prozess ankommen, sind größtenteils identisch mit denen die noch im Speicher liegen.
+Die Daten die im Outputspeicher der vorherigen Iteration liegen, sind identisch, außer dass die neuen Daten zusätzlich noch den Rahmen beinhalten (\nameref{fig:Speicher_Wiederverwenden_MPI}).
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{bilder/Memory_Reuse_Theory_MPI.png}
+    \caption{Prozess Speicher Wiederverwenden}
+    \label{fig:Speicher_Wiederverwenden_MPI}
+\end{figure}
+
+Somit liegt die Idee nahe, nur die neuen Speicherbereiche an den Workerprozess zu senden.
+Dies reduziert die menge an Daten, die gesendet werden, auf ein Bruchteil der bisherigen Daten.
+
+Der Worker Prozess muss somit nur den Ramen der Daten aktualisieren und kann die neue Generation berechnen.
+Es muss allerdings weiterhin der gesamte Chunk zurückgesendet werden.
+Bei quadratischen oder annähernd Quadratischen Snippets und Chunks kann so die Dauer der Gesamtübertragung auf ungefähr die Hälfte reduziert werden.
+
+\subsubsection{Recycling der Snippet daten auf der GPU}
+Das senden der Daten über MPI, kann abstrahiert auch als das kopieren der Daten angesehen werden.
+Wenn man diese Sichtweise annimmt, ist es offensichtlich, dass die Daten nicht nur zwischen den prozessen Kopeirt werden, sondern auch innerhalb eines Prozesses.
+Die Grafikkarte, besitzt ihren eingenen Speicher.
+Deshalb werden die Daten aus dem Speicherbereich des Prozesses in den speicher der GPU kopiert.
+Es lässt sich also die gleiche Optimierung, die für das senden über MPI getroffen wurde, auch auf das kopieren in den Grafikkartenspeicher anwenden (\nameref{fig:Speicher_Wiederverwenden_GPU}).
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{bilder/Memory_Reuse_Theory_GPU.png}
+    \caption{GPU Speicher Wiederverwenden}
+    \label{fig:Speicher_Wiederverwenden_GPU}
+\end{figure}
+
+Für beide Optimierungen gelten die gleichen Einschränkungen und Optimierungsgrade
+In der nullten Generation, wird weiterhin, erst die Dimension und anschließend das gesamte Boardsnippet gesendet, in allen folgenden aber nur noch der Rahmen, der in die Indizes der anderen Prozesse hineinragt.
+In den folge Generationen, werden nun anstatt height x width nur $2 * width + 2 * (height - 2)$ Daten gesendet.
+
+Im extremfall leigt der Optimierungs grad bei
+\begin{itemize}
+    \item  height = 3 und width = n (eine Lange Zeile pro Chunk):\\Ersparnis um den Faktor $\frac{3*n}{2*n+2}$\\für 256 Daten => n = 256 =>  1,5
+    \item height = n und width = 0 (ein perfekt quadratischer Chunk):\\Ersparnis um den Faktor $\frac{n^2}{2*n+2*(n-2)}$\\für 256 Daten => n = 16 => 4
+\end{itemize}
+
+Die Daten die in den Folgegenerationen an die Worker Prozesse oder die GPU gesendet werden, können dann für ein 4 x 4 Snippet wie folgt aussehen:
+\vspace{-30pt}
+\begin{table}[!h]
+    \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        (0,0) & (0,1) & (0,2) & (0,3) & (1,0) & (1,3) & (2,0) & (2,3) & (3,0) & (3,1) & (3,2) & (3,3)\\
+        \hline
+    \end{tabular}
+\end{table}
+\vspace{-20pt}
+
+Diese zwei Optimierungen können kombiniert werden um dem Prozess und der GPU nur die Border zu senden, aber den Gesamten neuen Chunk zurück zu bekommen (\nameref{fig:Speicher_Wiederverwenden_Whole}).
+\vspace{-20pt}
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{bilder/Memory_Reuse_Theory_GPU.png}
+    \caption{Prozess und GPU Speicher Wiederverwenden}
+    \label{fig:Speicher_Wiederverwenden_Whole}
+\end{figure}
