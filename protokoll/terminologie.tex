@@ -23,8 +23,11 @@ Eine Generation, beschreibt einen einzelnen Zeitschritt in der Simulation. In je
 \textbf{Nachbar:}\\
 Die Nachbarn einer Zelle, sind die acht angrenzenden Zellen, welche den Zustand der Zelle in der nächsten Generation beeinflussen.
 
-\textbf{Chunk/ Snipped:}\\
+\textbf{Chunk:}\\
 Ein chunk ist ein Teil des Spielfelds, welcher von einem einzelnen Prozess oder Thread bearbeitet wird.
+
+\textbf{Snippet:}\\
+Ein Snippet ist ein Chunk mit jeweils einer zusätzichen Reihe und Spalte um den Chunk. Dies wird benötigt, damit jede Zelle die Berechnet wird alle Nachbarn besitzt.
 
 \textbf{Master/ Masterprozess:}\\
 Der Master oder Masterprozess, ist der Prozess, welcher die gesamte Simulation koordiniert, die Arbeit an andere Prozesse verteilt, die Ergebnisse samelt und die Visualisierung steuert.

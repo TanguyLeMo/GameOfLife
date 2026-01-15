@@ -85,5 +85,98 @@ In diesem Ausführungsmodus kommt OpenMP ergänzend zum Einsatz, insbesondere be
 Der Ein-Prozess-Modus bildet somit die funktionale Grundlage der Implementierung und ermöglicht eine klare Trennung zwischen lokaler Berechnung und verteilter Parallelisierung mit MPI.
 
 \subsection{Mehrere Prozesse} % Sebastian
+Wird das Programm mit mehr als einem Prozess gestartet, müssen noch einige zusätzliche Zwischenschritte ausgeführt werden.
+\subsubsection{Master Process}
+Der Master Process ist der Koordinator der Berechnung.
+Er teilt das Board in chunks auf und sendet diese an dei Workerprozesse zur berechnung.
+Der Masterprozess ist der Prozess, welcher die höchste Prozessnummer von MPI zugewiesen bekommt.
 
-\subsection{}
+Als erstes, muss das Board in Chunks aufgeteilt werden.
+Hierfür wird die Höhe und Breite iterativ berechnet um möglichst quadratische Chunks zu bekommen (\nameref{code:Suchen_eines_wertes_für_die_anzahl_Prozesse_in_höhe_und_breite}).
+\begin{center}
+  \begin{codeblock}
+std::uint32_t num_proc_w = 1;
+std::uint32_t num_proc_h = 1;
+for (std::uint32_t test_num_proc_h = 1; test_num_proc_h <= num_procs / 2; test_num_proc_h++)
+{
+      if (num_procs \% test_num_proc_h == 0)
+      {
+            num_proc_h = test_num_proc_h;
+            num_proc_w = num_procs / num_proc_h;
+            if (num_proc_w <= num_proc_h)
+            {
+                  break;
+            }
+      }
+}
+  \end{codeblock}
+  \captionof{listing}{Suchen eines Wertes für die Anzahl Prozesse in Höhe und Breite}\label{code:Suchen_eines_wertes_für_die_anzahl_Prozesse_in_höhe_und_breite}
+\end{center}
+
+Anschließend, kann der GameState initialisiert werden und die Berechnung des nächsten Generation beginnen.
+Um jedem Workerprozess sein zugehöriges Snippet zu senden, wir eine zweifach verschachtelte vorschleife benutzt(\nameref{code:Schleife_zur_Generierung_der_Snippets}).
+aus den beiden Laufindize der For-Schleifen lassen sich die Startindize des aktuellen Chunks berechnen.
+Da zur berechnung der nächsten generation des Chunks das zugehörige Snippet bestimmt werden muss, muss das Boardsnipped mit den Chunkdimensionen + 2 erstellt werden.
+\begin{center}
+  \begin{codeblock}
+uint32_t chunk_height = rows / num_proc_h;
+uint32_t chunk_width = cols / num_proc_w;
+const uint32_t snip_rows = chunk_height + 2;
+const uint32_t snip_cols = chunk_width + 2;
+std::vector<unsigned char> board_snipped = {};
+board_snipped.reserve(snip_rows * snip_cols);
+std::vector<MPI_Request> send_requests;
+for (int32_t proc_h = 0; proc_h < num_proc_h; ++proc_h)
+{
+  for (int32_t proc_w = 0; proc_w < num_proc_w; ++proc_w)
+  {
+    // Calculate snipped region including halo
+    int32_t start_row = proc_h * chunk_height - 1;
+    int32_t start_col = proc_w * chunk_width - 1;
+    int32_t end_row = start_row + snip_rows; // exclusive
+    int32_t end_col = start_col + snip_cols; // exclusive
+    ...
+  \end{codeblock}
+  \captionof{listing}{Schleife zur Generierung der Snippets}\label{code:Schleife_zur_Generierung_der_Snippets}
+\end{center}
+
+Anschließend wird die \nameref{section:create_board_snipped} Methode aufgerufen um das korrekte Snippet zu erhalten.
+Nun wird dieses Snippet per MPI an den korrekten Workerprozess gesendet.
+Da MIP nur eindimensionale Arrays senden kann, müssen zuerst die Dimensionen gesendet werden und danach das Snippet.
+Wenn das aktuelle Snippet zum Masterprozess gehört, wird die nächste Generation vom Prozess selber gerechnet und nicht per MPI versendet.
+
+Der Standard ist, dass der Masterprozess der Prozess null ist, und somit unabhängig der Prozesszahl immer die gleiche Nummer besitzt.
+In diesem Programm, wird dies konvention gebrochen, um eine höhere Performance zu erreichen.
+Der Masterprozess, berechnet selber einen Chunk der nächsten Generation.
+Wenn der Masterprozess der nullte Prozess ist, ist die erste itteration der For-Schleofen der Masterprozess selbst.
+Somit berechnet er seinen Chunk, bevor er den Workerprozessen ihr Snipped zusendet.
+Dies führt dazu, dass die Berechnung des Master Chunks seriell zur berchnung der Workerchunks stattfindet.
+Um dies zu vermeiden, hat der Masterprozess die höchte ID und ist somit dynamisch.
+Dadurch wird erst allen Prozessen das Snippet gesendet und danach der eigene Chunk berechnet.
+Nach der Berechnung, werden die neuen Chunks wieder von den Workerprozessen an den Masterprozess gesendet.
+Dieser Sammelt sie über eine gleich aufgebaute For-Schleife ein und bildet das neue Board.
+Zuletzt wird per Swapbuffer funktionalität das Board geupdated (\nameref{label}).
+\begin{center}
+  \begin{codeblock}
+std::uint32_t num_proc_w = 1;
+std::uint32_t num_proc_h = 1;
+for (std::uint32_t test_num_proc_h = 1; test_num_proc_h <= num_procs / 2; test_num_proc_h++)
+{
+      if (num_procs \% test_num_proc_h == 0)
+      {
+            num_proc_h = test_num_proc_h;
+            num_proc_w = num_procs / num_proc_h;
+            if (num_proc_w <= num_proc_h)
+            {
+                  break;
+            }
+      }
+}
+  \end{codeblock}
+  \captionof{listing}{Suchen eines Wertes für die Anzahl Prozesse in Höhe und Breite}\label{code:Suchen_eines_wertes_für_die_anzahl_Prozesse_in_höhe_und_breite}
+\end{center}
+
+Dieses Problem hätte sich auch mit Hilfe der Spread und Gather Funktionalität lösen lassen.
+Dafür muss man alle Snippets im Voraus berechnen und dann Gleichzeitig an alle senden.
+Dies führt zu deutlich einfacherem und kürzerem Code, man muss aber auch genug speicher Für alle Snippets anlegen.
+Bei großen Boards und vielen Prozessen wird Speicher das Bottleneck der Simulation und somit ist die manuelle implementation besser, als die Spread Implementierung.
