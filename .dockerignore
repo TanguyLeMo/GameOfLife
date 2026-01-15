@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+.vscode
+.gitlab-ci.yml
+docker-compose*.yml
+Dockerfile*
+README.md
+CONTRIBUTING.md
+BRANCH_PROTECTION_RULES.md
+protokoll/
+concept.pdf
+stukturplan.txt
+vorbereitung1.12.md
+build/
+.idea/
+CMakeFiles/
