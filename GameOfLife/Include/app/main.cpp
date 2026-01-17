@@ -82,7 +82,8 @@ int main(int argc, char **argv)
             {
                   std::fstream in(argv[1], std::ios::in);
                   in.exceptions(std::fstream::failbit | std::fstream::badbit);
-                  game = std::make_unique<GameState>( GameState(num_proc_h, num_proc_w, pixel_size, refresh_rate, true, render, in));
+                  game = std::make_unique<GameState>(GameState(num_proc_h, num_proc_w, pixel_size, refresh_rate, true, render, in));
+                  auto tmp = GameState(num_proc_h, num_proc_w, pixel_size, refresh_rate, true, render, in);
             }
             else
                   game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
@@ -100,32 +101,36 @@ int main(int argc, char **argv)
       {
             std::vector<unsigned char> board_snipped_vector;
             std::vector<unsigned char> new_board_snipped_vector;
+            std::array<std::uint32_t, 2> dim = {};
+
+            callMPI(MPI_Recv(dim.data(), 2, MPI_UINT32_T, master_rank, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
+            auto gpu_handler = GpuHandler(dim[0], dim[1]);
+            board_snipped_vector.resize(dim[0] * dim[1]);
+            new_board_snipped_vector.resize((dim[0] - 2) * (dim[1] - 2) );
+#ifdef DEBUG
+#endif
             while (true)
             {
-                  std::array<std::uint32_t, 2> dim = {};
 #ifdef DEBUG
                   std::cout << "(" << rank << ") Worker process with rank " << rank << " is running." << std::endl;
                   std::cout << "(" << rank << ") Waiting for dim data from master process..." << std::endl;
 #endif
-                  callMPI(MPI_Recv(dim.data(), 2, MPI_UINT32_T, master_rank, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
-                  board_snipped_vector.reserve(dim[0] * dim[1]);
-                  new_board_snipped_vector.reserve((dim[0] - 2) * (dim[1] - 2) );
 #ifdef DEBUG
                   std::cout << "(" << rank << ") Received dim: " << dim[0] << " x " << dim[1] << std::endl;
                   std::cout << "(" << rank << ") Receiving board snipped data from master process..." << std::endl;
 #endif
                   callMPI(MPI_Recv(board_snipped_vector.data(), dim[0] * dim[1], MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
 
-                  GameState::calculate_snipped(new_board_snipped_vector, board_snipped_vector, dim[0], dim[1]);
-                  dim[0] -= 2;
-                  dim[1] -= 2;
+                  gpu_handler.calculate_snipped(new_board_snipped_vector, board_snipped_vector, dim[0], dim[1]);
+                  const auto inner_board_heigt = dim[0] - 2;
+                  const auto inner_board_length = dim[1]- 2;
 #ifdef DEBUG
                   std::cout << "(" << rank << ") new_board_snipped_vector size: " << new_board_snipped_vector.size() << std::endl;
                   std::cout << "(" << rank << ") sentttt dim: " << dim[0] << " x " << dim[1] << std::endl;
                   std::cout << "(" << rank << ") Sending new board snipped data to master process..." << std::endl;
 #endif
                   MPI_Request request;
-                  callMPI(MPI_Isend(new_board_snipped_vector.data(), dim[0] * dim[1], MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, &request));
+                  callMPI(MPI_Isend(new_board_snipped_vector.data(), inner_board_heigt * inner_board_length, MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, &request));
                   callMPI(MPI_Waitall(1, &request, MPI_STATUS_IGNORE));
                   barrier();
 #ifdef DEBUG
