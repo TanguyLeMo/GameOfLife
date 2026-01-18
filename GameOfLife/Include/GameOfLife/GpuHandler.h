@@ -1,5 +1,6 @@
 #ifndef GAMEOFLIFE_GPUHANDLER_H
 #define GAMEOFLIFE_GPUHANDLER_H
+#include <cstdint>
 #include <vector>
 
 
