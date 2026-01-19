@@ -29,7 +29,7 @@ uint32_t num_proc_h, const uint32_t num_proc_w, const uint32_t pixel_size, const
   std::cout << "Refresh rate: " << refresh_rate << " ms" << std::endl;
   std::cout << "----------------------------------------" << std::endl;
 #endif
-  time_delta.resize(TIME_DELTA_SIZE);
+
   //watch out. I also saw that version
   //board_snipped.reserve((rows + 2) * (cols + 2));
   chunk_height = rows / num_proc_h;
@@ -56,7 +56,6 @@ GameState::GameState(const uint32_t num_proc_h, const uint32_t num_proc_w, const
   time_delta.reserve(TIME_DELTA_SIZE);
   read_board_from_file(in);
   gpu_handler = std::make_unique<GpuHandler>(rows + 2 , cols + 2 );
-  time_delta.resize(TIME_DELTA_SIZE);
   board_snipped.resize(snip_rows * snip_cols);
 
   chunk_height = rows / num_proc_h;
