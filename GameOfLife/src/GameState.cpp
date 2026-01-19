@@ -16,7 +16,7 @@
 
 GameState::GameState(const uint32_t rows, const uint32_t cols,const
 uint32_t num_proc_h, const uint32_t num_proc_w, const uint32_t pixel_size, const uint32_t refresh_rate, const uint32_t aliveProb, const bool circular, Render &render)
-    : gpu_handler(std::make_unique<GpuHandler>(rows + 2 , cols + 2)), rows(rows), cols(cols), num_proc_h(num_proc_h), num_proc_w(num_proc_w), circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
+    : rows(rows), cols(cols), num_proc_h(num_proc_h), num_proc_w(num_proc_w), chunk_height(0), chunk_width(0), snip_rows(0), snip_cols(0), gpu_handler(nullptr), render(render), circular(circular), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
 #ifdef DEBUG
   std::cout << "----------------------------------------" << std::endl;
@@ -29,12 +29,20 @@ uint32_t num_proc_h, const uint32_t num_proc_w, const uint32_t pixel_size, const
   std::cout << "Refresh rate: " << refresh_rate << " ms" << std::endl;
   std::cout << "----------------------------------------" << std::endl;
 #endif
-  time_delta.reserve(TIME_DELTA_SIZE);
+  time_delta.resize(TIME_DELTA_SIZE);
+  //watch out. I also saw that version
+  //board_snipped.reserve((rows + 2) * (cols + 2));
+  chunk_height = rows / num_proc_h;
+  chunk_width = cols / num_proc_w;
+  snip_rows = chunk_height + 2;
+  snip_cols = chunk_width + 2;
+  board_snipped.resize(snip_rows * snip_cols);
+  gpu_handler = std::make_unique<GpuHandler>(snip_rows, snip_cols + 2);
   initialize_board(aliveProb);
 }
 
 GameState::GameState(const uint32_t num_proc_h, const uint32_t num_proc_w, const uint32_t pixel_size, const uint32_t refresh_rate, const bool circular, Render &render, std::fstream &in)
-    : rows(0), cols(0), num_proc_h(num_proc_h), num_proc_w(num_proc_w), circular(circular), render(render), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
+    : rows(0), cols(0), num_proc_h(num_proc_h), num_proc_w(num_proc_w), render(render), circular(circular), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
 #ifdef DEBUG
   std::cout << "----------------------------------------" << std::endl;
@@ -48,6 +56,13 @@ GameState::GameState(const uint32_t num_proc_h, const uint32_t num_proc_w, const
   time_delta.reserve(TIME_DELTA_SIZE);
   read_board_from_file(in);
   gpu_handler = std::make_unique<GpuHandler>(rows + 2 , cols + 2 );
+  time_delta.resize(TIME_DELTA_SIZE);
+  board_snipped.resize(snip_rows * snip_cols);
+
+  chunk_height = rows / num_proc_h;
+  chunk_width = cols / num_proc_w;
+  snip_rows = chunk_height + 2;
+  snip_cols = chunk_width + 2;
 }
 
 void GameState::next_generation()
@@ -87,9 +102,7 @@ void GameState::next_generation()
 
 inline void GameState::process_next_generation()
 {
-  std::vector<unsigned char> board_snipped =  {};
-  board_snipped.reserve((rows + 2) * (cols + 2));
-  create_board_snipped(-1, rows + 1, -1, cols + 1, board_snipped);
+  create_board_snipped(-1, rows + 1, -1, cols + 1);
   gpu_handler->calculate_snipped(this->new_board_snipped, board_snipped, rows + 2 , cols + 2);
   // Use memcpy for each row
   for (uint32_t r = 0; r < rows; ++r)
@@ -100,12 +113,6 @@ inline void GameState::process_next_generation()
 
 inline void GameState::mpi_next_generation()
 {
-  const uint32_t chunk_height = rows / num_proc_h;
-  const uint32_t chunk_width = cols / num_proc_w;
-  const uint32_t snip_rows = chunk_height + 2;
-  const uint32_t snip_cols = chunk_width + 2;
-  std::vector<unsigned char> board_snipped = {};
-  board_snipped.reserve(snip_rows * snip_cols);
   std::vector<MPI_Request> send_requests;
   for (int32_t proc_h = 0; proc_h < num_proc_h; ++proc_h)
   {
@@ -117,7 +124,7 @@ inline void GameState::mpi_next_generation()
       const int32_t end_row = start_row + snip_rows; // exclusive
       const int32_t end_col = start_col + snip_cols; // exclusive
 
-      create_board_snipped(start_row, end_row, start_col, end_col, board_snipped);
+      create_board_snipped(start_row, end_row, start_col, end_col);
       //calculating own current snipped
       if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
       {
@@ -182,9 +189,8 @@ inline void GameState::mpi_next_generation()
   std::swap(board, other_board);
 }
 
-inline void GameState::create_board_snipped(const int32_t start_row, const int32_t end_row, const int32_t start_col, const int32_t end_col, std::vector<unsigned char> &board_snipped) const
+inline void GameState::create_board_snipped(const int32_t start_row, const int32_t end_row, const int32_t start_col, const int32_t end_col)
 {
-  const uint32_t snip_cols = end_col - start_col;
   if (circular)
   {
 #pragma omp parallel for schedule(static)
@@ -193,7 +199,7 @@ inline void GameState::create_board_snipped(const int32_t start_row, const int32
     {
       const uint32_t local_r = r - start_row;
       const uint32_t global_r = (r % rows + rows) % rows;
-      unsigned char *snip_row = &board_snipped[local_r * snip_cols];
+      auto *snip_row = &board_snipped[local_r * snip_cols];
       const unsigned char *board_row = board[global_r].data();
       for (int32_t c = start_col; c < end_col; ++c)
       {

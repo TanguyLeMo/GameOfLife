@@ -43,7 +43,7 @@ __global__ void kernel(const unsigned char *board_snipped, uint32_t const cols, 
   }
 }
 
-GpuHandler::GpuHandler(const std::uint32_t rows, const std::uint32_t cols) : gpu_board_snipped(nullptr), gpu_out(nullptr)
+GpuHandler::GpuHandler(const std::uint32_t rows, const std::uint32_t cols) : gpu_board_snipped(nullptr), gpu_out(nullptr), snip_rows(rows), snip_cols(cols)
 {
   // + 2 since it has to keep also track of its borders (which will be changed by the neighboring snippeds)
   const auto board_size = (rows + 2) * ( cols + 2);

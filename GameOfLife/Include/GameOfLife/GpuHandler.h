@@ -12,6 +12,8 @@ public:
 private:
     unsigned char* gpu_board_snipped;
     unsigned char* gpu_out;
+    std::uint32_t snip_rows;
+    std::uint32_t snip_cols;
 };
 
 
