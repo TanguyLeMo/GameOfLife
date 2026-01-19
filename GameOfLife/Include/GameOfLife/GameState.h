@@ -2,6 +2,8 @@
 #include "Render.h"
 #include <vector>
 #include <chrono>
+
+#include <memory>
 #include "GpuHandler.h"
 #define TIME_DELTA_SIZE 100
 #define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
