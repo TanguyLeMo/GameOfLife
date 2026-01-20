@@ -7,7 +7,6 @@
 #include "GpuHandler.h"
 #define TIME_DELTA_SIZE 100
 #define TIME_DELTA_DURATION_TYPE std::chrono::milliseconds
-// #define LARGE_SPACE_SHIP
 
 class GameState
 {
@@ -33,12 +32,12 @@ private:
   uint32_t num_proc_w;
 
   //board snippet
-  uint32_t chunk_height = rows / num_proc_h;
-  uint32_t chunk_width = cols / num_proc_w;
-  uint32_t snip_rows = chunk_height + 2;
-  uint32_t snip_cols = chunk_width + 2;
+  uint32_t chunk_height;
+  uint32_t chunk_width;
+  uint32_t snip_rows;
+  uint32_t snip_cols;
   std::vector<unsigned char> board_snipped = {};
-  std::vector<unsigned char> new_board_snipped;
+  std::vector<unsigned char> new_board_snipped = {};
 
   //handling
   std::unique_ptr<GpuHandler> gpu_handler;

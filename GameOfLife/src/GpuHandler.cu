@@ -43,42 +43,35 @@ __global__ void kernel(const unsigned char *board_snipped, uint32_t const cols, 
   }
 }
 
-GpuHandler::GpuHandler(const std::uint32_t rows, const std::uint32_t cols) : gpu_board_snipped(nullptr), gpu_out(nullptr), snip_rows(rows), snip_cols(cols)
-{
-  // + 2 since it has to keep also track of its borders (which will be changed by the neighboring snippeds)
-  const auto board_size = (rows + 2) * ( cols + 2);
-  const uint32_t inner_rows = rows - 2;
-  const uint32_t inner_cols = cols - 2;
-  const auto out_size = inner_rows * inner_cols * sizeof(unsigned char);
-  callCUDA(cudaMalloc(&gpu_board_snipped, board_size ), "malloc gpu_board_snippet failed");
-  callCUDA(cudaMalloc(&gpu_out, out_size ), "malloc gpu out failed");
-  if (!gpu_board_snipped)
-    std::cout << "gpu_board_snipped failed\n";
-}
-
 GpuHandler::~GpuHandler()
 {
   callCUDA(cudaFree(gpu_board_snipped), "free gpu_board_snipped failed");
   callCUDA(cudaFree(gpu_out), "free gpu_out failed");
 }
 
-void GpuHandler::calculate_snipped(std::vector<unsigned char> &out, const std::vector<unsigned char> &board_snipped, const uint32_t rows, const uint32_t cols) const
+GpuHandler::GpuHandler(const std::uint32_t total_snipped_rows, const std::uint32_t total_snipped_cols)
+:
+snipped_rows(total_snipped_rows - 2),     snipped_cols(total_snipped_cols - 2),                total_snipped_rows(total_snipped_rows),
+total_snipped_cols(total_snipped_cols),   board_size(total_snipped_rows * total_snipped_cols), out_size(snipped_rows * snipped_cols * sizeof(unsigned char)),
+gpu_board_snipped(nullptr),               gpu_out(nullptr)
 {
+  callCUDA(cudaMalloc(&gpu_board_snipped, board_size ), "malloc gpu_board_snippet failed");
+  callCUDA(cudaMalloc(&gpu_out, out_size ), "malloc gpu out failed");
+  if (!gpu_board_snipped)
+    std::cout << "gpu_board_snipped failed\n";
+}
 
+void GpuHandler::calculate_snipped(std::vector<unsigned char> &out, const std::vector<unsigned char> &board_snipped) const
+{
   const auto start = std::chrono::system_clock::now();
-  const auto inner_rows = rows - 2;
-  const auto inner_cols = cols - 2;
-
-  const auto board_size = rows * cols * sizeof(unsigned char);
-  const auto out_size = inner_rows * inner_cols * sizeof(unsigned char);
   // Daten von CPU zu GPU kopieren
   callCUDA(cudaMemcpy(gpu_board_snipped, board_snipped.data(), board_size, cudaMemcpyHostToDevice), "memcpy to GPU failed");
 
   // Kernel konfigurieren: 16x16 threads per block
   dim3 threadsPerBlock(16, 16);
-  dim3 numBlocks((inner_cols + threadsPerBlock.x - 1) / threadsPerBlock.x,
-                 (inner_rows + threadsPerBlock.y - 1) / threadsPerBlock.y);
-  kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, cols, gpu_out, inner_cols, inner_rows);
+  dim3 numBlocks((snipped_cols + threadsPerBlock.x - 1) / threadsPerBlock.x,
+                 (snipped_cols + threadsPerBlock.y - 1) / threadsPerBlock.y);
+  kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, total_snipped_cols, gpu_out,snipped_cols , snipped_rows);
 
   // Auf Kernel-Beendigung warten und Fehler prüfen
   callCUDA(cudaDeviceSynchronize(), "kernel execution failed");
