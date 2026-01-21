@@ -107,6 +107,8 @@
 
             board_snipped_vector.resize(dim_with_border[0] * dim_with_border[1]);
             new_board_snipped_vector.resize((dim_with_border[0] - 2) * (dim_with_border[1] - 2) );
+            const auto inner_board_height = dim_with_border[0] - 2;
+            const auto inner_board_length = dim_with_border[1] - 2;
             while (true)
             {
 #ifdef DEBUG
@@ -119,8 +121,6 @@
 #endif
                   callMPI(MPI_Recv(board_snipped_vector.data(), dim_with_border[0] * dim_with_border[1], MPI_UNSIGNED_CHAR, master_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE), "MPI_Recv: worker receiving board slice from master");
                   gpu_handler.calculate_snipped(new_board_snipped_vector, board_snipped_vector);
-                  const auto inner_board_height = dim_with_border[0] - 2;
-                  const auto inner_board_length = dim_with_border[1]- 2;
 #ifdef DEBUG
                   std::cout << "(" << rank << ") new_board_snipped_vector size: " << new_board_snipped_vector.size() << std::endl;
                   std::cout << "(" << rank << ") sent dim: " << dim_with_border[0] << " x " << dim_with_border[1] << std::endl;
