@@ -11,13 +11,10 @@
 
 #include <mpi.h>     
 #include <cstdint>    
-#include <atomic>
 
-extern std::atomic<bool> shutdown_requested;
 
 static void on_close()
 {
-    shutdown_requested.store(true, std::memory_order_relaxed);
     glutLeaveMainLoop();
 }
 
@@ -61,21 +58,7 @@ void Render::myregister(int height, int width, int cell_pixel, int refresh_ms, s
 void Render::start()
 {
     glutMainLoop();
-    if (shutdown_requested.load(std::memory_order_relaxed)) {
-        int rank = 0, world_size = 1;
-        MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-        MPI_Comm_size(MPI_COMM_WORLD, &world_size);
-
-        if (rank == 0) {
-            uint32_t stop_dim[2] = { 0, 0 };
-            for (int r = 1; r < world_size; ++r)
-                MPI_Send(stop_dim, 2, MPI_UINT32_T, r, 0, MPI_COMM_WORLD);
-        }
-
-        std::cout << "calling MPI_Finalize()\n" << std::flush;
-        MPI_Finalize();
-        std::exit(0);
-    }
+    
 }
 
 void Render::stop()
@@ -178,7 +161,6 @@ void Render::keyboard(unsigned char key, int x, int y)
         s_instance->show_w += 1;
     }
     else if(key == 'q') {
-        shutdown_requested.store(true, std::memory_order_relaxed);
         glutLeaveMainLoop();
     }
 }
