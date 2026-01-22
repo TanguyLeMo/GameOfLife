@@ -85,15 +85,12 @@
             }
             else
                   game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
-#ifdef NO_BENCHMARK
-            game->register_at_renderer();
-            render.start();
-#else
-            for (auto index = 0; index < 200; index++)
-            {
-                  game->next_generation();
-            }
-#endif
+            while (multiply < 94)
+		{
+			game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
+			game->test_modus("SebastiantestCUDA");
+			multiply += 2;
+		}
       }
       else
       {

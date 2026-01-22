@@ -412,27 +412,27 @@ void GameState::produce_large_spaceship(const uint32_t pos_h, const uint32_t pos
 void GameState::test_modus(std::string name)
 {
   std::ofstream file;
-  std::string dir = std::format("../../../testData/{}/", name);
+  std::string dir = std::format("../../../../testData/{}/", name);
   std::filesystem::create_directories(dir);
   std::string path = std::format("{}{}x{}.csv", dir, rows, cols);
   std::cout << "path: " << path << std::endl;
   file.open(path);
   file << "Generation, Aktuell, Mittelwert" << std::endl;
   uint32_t current_generation = 0;
-  while (current_generation < 200)
+  while (current_generation <=50)
   {
     std::cout << "Generation: " << current_generation << std::endl;
     next_generation();
     current_generation++;
-    if (current_generation >= 100 && current_generation % 10 == 0)
+    if (current_generation >= 10 && current_generation % 10 == 0)
     {
       const auto avg = calculate_avg_time_delta();
       file << current_generation << "," << time_delta[current_generation % time_delta.size()] << "," << avg << std::endl;
     }
   }
   file.close();
-  path = std::format("{}{}x{}.ppm", dir, rows, cols);
-  save_frame(path, rows, cols);
+  // path = std::format("{}{}x{}.ppm", dir, rows, cols);
+  // save_frame(path, rows, cols);
 }
 
 /// @param filename realtive paht and name of the file
