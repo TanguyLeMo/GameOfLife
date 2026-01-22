@@ -8,16 +8,15 @@
 #include <sys/stat.h>
 #include <GL/glut.h>
 #include <mpi.h>
-#include <atomic>
 
-
-std::atomic<bool> shutdown_requested{ false };
 
 int main(int argc, char **argv)
 {
 	callMPI(MPI_Init(&argc, &argv));
 	int rank;
 	callMPI(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
+	int world_size;
+	callMPI(MPI_Comm_size(MPI_COMM_WORLD, &world_size));
 	if (rank == 0)
 	{
 		std::cout << "Master process is running." << std::endl;
@@ -47,6 +46,12 @@ int main(int argc, char **argv)
 		GameState game(height * multiply, width * multiply, pixel_size, refresh_rate, alive_prob, true, render);
 		game.register_at_renderer();
 		render.start();
+
+		std::uint32_t stop_dim[2] = { 0, 0 };
+		for (int r = 1; r < world_size; ++r)
+		{
+			callMPI(MPI_Send(stop_dim, 2, MPI_UINT32_T, r, 0, MPI_COMM_WORLD));
+		}
 	}
 	else
 	{
@@ -108,6 +113,7 @@ int main(int argc, char **argv)
 		}
 	}
 
+	std::cout << "calling MPI_Finalize()\n" << std::flush;
 	MPI_Finalize();
 	return 0;
 }
