@@ -70,7 +70,7 @@ void GpuHandler::calculate_snipped(std::vector<unsigned char> &out, const std::v
   // Kernel konfigurieren: 16x16 threads per block
   dim3 threadsPerBlock(16, 16);
   dim3 numBlocks((snipped_cols + threadsPerBlock.x - 1) / threadsPerBlock.x,
-                 (snipped_cols + threadsPerBlock.y - 1) / threadsPerBlock.y);
+                 (snipped_rows + threadsPerBlock.y - 1) / threadsPerBlock.y);
   kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, total_snipped_cols, gpu_out,snipped_cols , snipped_rows);
 
   // Auf Kernel-Beendigung warten und Fehler prüfen
