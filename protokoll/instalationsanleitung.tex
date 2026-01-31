@@ -1,1 +1,55 @@
-\section{instalationsanleitung}
+\section{Installationsanleitung}
+
+\subsection{Bibliotekhen-Abhängikeiten}
+
+Die Installationsanleitung bezieht sich für windows-systeme. Durch die verschieden genutzten Bibliotekhen leiten sich mehrere Abhängikeiten ab:
+\begin{itemize}
+    \item C-compiler (hier: MSVC) 
+    \item OpenMP 
+    \item NVCC (Nvidia cuda compiler) 
+    \item MPI 
+\end{itemize}
+
+\subsubsection{MSVC} 
+Der C-Compiler MSVC wird am einfachsten über die zusätzliche IDE Visual Studio von Microsoft installiert. 
+Wichtig bei der Installation ist zu beachten, dass man Desktop development with C++ angetickt hat (siehe bild).
+Ausschlaggebend für die installation wird Cmake sein, welches zum orchestrieren des build-chain verwendet wird.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{bilder/MSVC_installer.png}
+    %\caption{MSVC_installer}
+    \label{fig:MSVC_installer.png}
+\end{figure}
+
+\subsubsection{MPI}
+Zum teilen, der verschiedenen Prozesse wird MPI verwendet. Auf windows wurde die funktion mithilfe MS-MPI verwendet welches \href{https://www.microsoft.com/en-us/download/details.aspx?id=105289}{\{hier\}} heruntergeladen und über den standard windows installer wizard installiert werden kann.
+\subsubsection{GPU-Abhängikeiten}
+Aus den GPU Abhängikeiten werden im context für Cuda zwei verschiedene Umgebungen gebraucht. NVCC (Nvidia Cuda compiler), und der Nvidia Treiber.
+Der NVCC kann über die \href{https://developer.nvidia.com/cuda-downloads}{offizielle Homepage} heruntergeladen werden. Selbiges gilt für die GPU-Treiber. Da der Installationsweg stark auf die eigentliche Grafikkarte ankommt, wird hier weniger davon erzählt. Im allgemenein lässt sich aber sagen, dass die Nvidia gpu-treiber installation auf Windows relativ einfach ist (looking at you linux...)
+Die Treiber mit der jeweiligen Installationsanleitung ist ebenfalls über die \href{https://www.nvidia.com/en-us/drivers/}{Homepage-installiert} beschrieben.
+
+
+\subsection{Build And Run}
+
+\subsubsection{Build}
+Wie bereits oben verwendet wird zur Orcherstrierung der build-tool-chain cmake verwendet. 
+Bekannte IDEs wie (MSVS, Clion, etc.) oft automatisierte Cmake erkennung bei öffnen des Projekts. 
+Falls dies nicht klappen sollte, steht folglich eine schnelle Anleitung wie man dies über die Kommandozeile kompilieren kann. 
+
+Damit die bekannten Cmake und die weiteren Tools im Path angegeben wird, muss die MSVS Terminal session geladen werden oder gleich das integrierte Terminal genutzt werden. 
+Die Terminal session wird über
+
+\begin{codeblock}
+cmd /k "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" -arch=x64
+\end{codeblock}
+geladen. (Zu beachten, ist dass der Pfad zur VsDevCmd in einem anderen Pfad / directory sich befinden könnte. Beim hier aufgeführten Pfad handelt es sich um den standard der bei der regulären Installation ausgesucht wird)
+
+dadurch sollten alle nötigen Paths geladen, tools griffsbereit und das Projekt bereit zum bauen sein. Zu beachten ist nur der Pfad der zum builden:
+\begin{codeblock}
+    cmake.exe --build C:\repos\Game-Of-Life\GameOfLife\cmake-build-release-visual-studio --target GameOfLife -j 14
+\end{codeblock}
+
+Folglich ausgeführt muss die erstelle Executable mithilfe von MPI ausgeführt werden. Dabei muss der Übergabeparameter eine zweier Potenz sein, da die Logik des Programms darauf aufbaut. Sprich 1, 4, 8, 16 (außer die 2, weil sich das nicht mit dem Aspect ratio von Full-HD sich verträgt.):
+\begin{codeblock}
+    mpiexec.exe -n 4 C:\repos\Game-Of-Life\GameOfLife\cmake-build-release-visual-studio\GameOfLife.exe
+\end{codeblock}

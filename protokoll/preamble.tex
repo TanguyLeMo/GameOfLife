@@ -48,6 +48,7 @@
 % =============================================================
 \usepackage{fancyvrb} % bessere verbatim-Umgebung
 \usepackage{listings}
+
 \lstdefinestyle{htwgcode}{
     basicstyle=\listingfont\fontsize{9pt}{10pt}\selectfont,
     xleftmargin=0.5cm,
@@ -98,7 +99,15 @@
 %   Hyperlinks und Referenzen
 % ----------------------------------------------------------------------
 \usepackage{amsmath}
-\usepackage[hidelinks]{hyperref}
+
+\definecolor{myblue}{RGB}{0,70,170}
+\usepackage[
+    colorlinks=true,
+    linkcolor=myblue,
+    urlcolor=myblue,
+    citecolor=myblue
+]{hyperref}
+
 \usepackage[ngerman]{cleveref}
 
 % ----------------------------------------------------------------------
@@ -150,3 +159,6 @@
   {\bfseries\sffamily\fontsize{12pt}{14pt}\selectfont}
   {\thesubsubsection}{1em}{}
 \titlespacing*{\subsubsection}{0pt}{29pt}{15pt}
+
+%du keine Ahnung was ich da mach :)
+\usepackage{float}
