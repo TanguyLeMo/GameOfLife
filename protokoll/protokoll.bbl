@@ -1,0 +1,57 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{mpi}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=1ad01702202d68980ecafd4de29c3e96}{%
+           family={{Argonne National Laboratory}},
+           familyi={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{1ad01702202d68980ecafd4de29c3e96}
+      \strng{fullhash}{1ad01702202d68980ecafd4de29c3e96}
+      \strng{fullhashraw}{1ad01702202d68980ecafd4de29c3e96}
+      \strng{bibnamehash}{1ad01702202d68980ecafd4de29c3e96}
+      \strng{authorbibnamehash}{1ad01702202d68980ecafd4de29c3e96}
+      \strng{authornamehash}{1ad01702202d68980ecafd4de29c3e96}
+      \strng{authorfullhash}{1ad01702202d68980ecafd4de29c3e96}
+      \strng{authorfullhashraw}{1ad01702202d68980ecafd4de29c3e96}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{Accessed: 2026-02-02}
+      \field{title}{The Message Passing Interface (MPI) standard}
+      \field{urlday}{2}
+      \field{urlmonth}{2}
+      \field{urlyear}{2026}
+      \field{year}{2025}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.mcs.anl.gov/research/projects/mpi/
+      \endverb
+      \verb{url}
+      \verb https://www.mcs.anl.gov/research/projects/mpi/
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

@@ -1,1 +1,110 @@
 \section{Evaluation}
+\subsection{Laufzeittest}
+Zur Analyse der Performance der implementierten Game-of-Life-Simulation wurden automatisiertere Laufzeittests durchgeführt.
+Ziel der Tests ist es, die Laufzeit einer einzelnen Generation in Abhängigkeit von der Größe des Spielfeldes zu untersuchen.
+Die Messungen berücksichtigen dabei sowohl die eigentliche Berechnung als auch später den Kommunikationsaufwand bei der Nutzung mehrerer MPI-Prozesse sowie die GPU-Berechnung.
+
+Als Ausgangsbasis dient ein Spielfeld mit einer Auflösung von 1080 $\times$ 1920 Zellen.
+Diese Basisgröße wird während des Tests schrittweise skaliert.
+Hierzu wird ein ganzzahliger Multiplikationsfaktor verwendet, der für jede Testiteration um zwei erhöht wird.
+Die Höhe und Breite des Spielfeldes werden jeweils mit diesem Faktor multipliziert, wodurch das ursprüngliche Seitenverhältnis von 16:9 über alle Testläufe hinweg erhalten bleibt.
+
+\begin{center}
+  \begin{codeblock}
+while (multiply < 94)
+	{
+		game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
+		game->test_modus("SebastiantestCUDA");
+		multiply += 2;
+	}
+  \end{codeblock}
+\end{center}
+
+Für jede Spielfeldgröße wird ein separater Testlauf durchgeführt.
+Dabei wird ein neuer Simulationszustand initialisiert und anschließend der sogenannte Testmodus gestartet.
+In diesem Modus werden insgesamt 50 Generationen der Game-of-Life-Simulation berechnet.
+Die eigentliche Laufzeitmessung erfolgt innerhalb der Generationsberechnung.
+Vor dem Berechnen der nächsten Generation und nach Abschluss der Berechnung wird jeweils ein Zeitstempel gesetzt.
+Die Differenz dieser beiden Zeitpunkte entspricht der Laufzeit einer Generation.
+Die während des Testlaufs erfassten Laufzeiten werden in einer CSV-Datei gespeichert, dabei werden aktuelle Messergebnisse nach jeweils zehn Generationen, in die Ausgabedatei geschrieben.
+Um Schwankungen einzelner Messungen auszugleichen, wird zusätzlich ein Mittelwert über mehrere Generationen berechnet.
+
+\begin{center}
+  \begin{codeblock}
+while (generation <= 50)
+    {
+        std::cout << "Generation: " << generation << std::endl;
+        this->next_generation();
+        generation++;
+        if (generation >= 10 && generation % 10 == 0)
+        {
+            const auto avg = calculate_avg_time_delta();
+            file << generation << "," << time_delta[generation % time_delta.size()] << "," << avg << std::endl;
+        }
+    }
+ \end{codeblock}
+\end{center}
+
+Auf diese Weise lassen sich sowohl der aktuelle Zeitbedarf als auch der durchschnittliche Verlauf der Laufzeit nachvollziehen. Der Mittelwert wird später für die Analyse und Visualisierung der Performance-Daten herangezogen.
+
+Bei zulanger Dauer eines Testlaufs (ca. ab 4000ms) wird der Test vorzeitig abgebrochen, da dann die Sinnhaftigkeit der Simulation nicht mehr gegeben ist. Aufgrund dessen sind für manchen Implementierungen Messwerte nur bis zu einer gewissen Spielfeldgröße dokumentiert.
+
+
+\subsection{Ergebnisse}
+
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Hannes_plot_multi.png}
+    \caption{Zeitvergleich System: }
+    \label{fig:Graph_Multiplot_Hannes}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Hannes_speedup_chain.png}
+    \caption{Speedup System: }
+    \label{fig:Graph_SpeedUp_Hannes}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Arthur_plot_multi.png}
+    \caption{Zeitvergleich System: }
+    \label{fig:Graph_Multiplot_Arthur}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Arthur_speedup_chain.png}
+    \caption{Speedup System: }
+    \label{fig:Graph_SpeedUp_Arthur}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Sebastian_plot_multi.png}
+    \caption{Zeitvergleich System: }
+    \label{fig:Graph_Multiplot_Sebastian}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Sebastian_speedup_chain.png}
+    \caption{Speedup System: }
+    \label{fig:Graph_SpeedUp_Sebastian}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Tanguy_plot_multi.png}
+    \caption{Zeitvergleich System: }
+    \label{fig:Graph_Multiplot_Tanguy}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=1\textwidth]{bilder/Tanguy_speedup_chain.png}
+    \caption{Speedup System: }
+    \label{fig:Graph_SpeedUp_Tanguy}
+\end{figure}
