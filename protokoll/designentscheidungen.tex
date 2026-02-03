@@ -1,1 +1,113 @@
 \section{Designentscheidungen}
+
+In diesem Kapitel geht um welche und warum diese Designentscheidungen die getroffen worden sind. Wir gehen, aus einer Abstrakten sicht von Grobgranularen Ansicht, des Prozess-Management bishin zum in das Feingranularsten der Parallelisierung der einzelnen Zellberechnung.
+\subsection{MPI}
+
+Während der Implementierung von MPI sind mehrere Fragestellungen aufgekommen, die uns die Sinnhaftigkeit und Effizienz der MPI EInsatzes kritisch hinterfragen ließen:
+\begin{itemize}
+    \item Was ist die richtige MPI-prozess-Anzahl?
+    \item Ist unser MPI use-case passend?
+    \item Welche Infrastruktur wäre für ein verteilten
+    Betrieb erforderlich?
+\end{itemize}
+\subsubsection{Was ist die richtige MPI-prozess-Anzahl?}
+
+Die Wahl der Anzahl an MPI Prozessen N stellt einen klassischen Zielkonflikt dar.
+
+Ist N kleiner als die Anzahl der verfügbaren CPU Kerne, wird die vorhandene Hardware nicht vollständig ausgelastet. Rechenleistung bleibt ungenutzt und die potenzielle Parallelität wird nicht ausgeschöpft.
+
+Ist N hingegen größer als die Anzahl der CPU Kerne, entsteht Oversubscription. In diesem Fall können nicht alle Prozesse gleichzeitig ausgeführt werden. Das Betriebsystem muss Prozesse zeitlich multiplexen, was zusätzliche KontextWechsel verursacht und damit spürbaren Overhead erzeugt.
+Besonders problematisch ist die bei synchronen MPI Programmen, da der Hauptprozesse auf alle Worker warten muss bevor das nächste Boardsnippet berechnet werden kann.
+
+Ein Beispiel verdeutlicht dieses Verhalten. Angenommen, das Game of Life wird mit 16 MPI Prozessen auf einem System mit 4 CPU Kernen gestartet. Dann können zu jedem Zeitpunkt nur vier Prozesse tatsächlich rechnen, während die übrigen warten müssen.
+
+Die Ausführung erfolgt schematisch in mehreren aufeinanderfolgenden Berechnungsereignissen:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{10pt}
+\begin{tabular}{l|c|c|c|c}
+\toprule
+ & Core 1 & Core 2 & Core 3 & Core 4 \\
+\midrule
+Calculation Event 1
+  & MPI-0 (main)
+  & MPI-process: 1
+  & MPI-process: 2
+  & MPI-process: 3 \\
+\midrule
+Calculation Event 2
+  & MPI-process: 4
+  & MPI-process: 5
+  & MPI-process: 6
+  & MPI-process: 7 \\
+\midrule
+Calculation Event 3
+  & MPI-process: 8
+  & MPI-process: 9
+  & MPI-process: 10
+  & MPI-process: 11 \\
+\midrule
+Calculation Event 4
+  & MPI-process: 12
+  & MPI-process: 13
+  & MPI-process: 14
+  & MPI-process: 15 \\
+\bottomrule
+\end{tabular}
+}
+\caption{MPI Prozess Event Berechnungstabelle}
+\label{tab:mpi_core_mapping}
+\end{table}
+Pro Ereignis könenn nur vier Prozesse gleichzeitig arbeiten. Alle weiteren Prozesse müssen warten, bis ein Kern frei wird. Dadurch verlängert sich die Gesamtausführzungszeit.
+
+Man könnte argumentieren, dass kleinere Teilprobleme pro Prozess zu kürzeren Rechnezeiten führen und sich der Nachteil dadurch relativiert. In der Praxis treten jedoch mehrere zusätzliche Kosten auf:
+{\small
+    \begin{itemize}
+    \item häufige Kontextwechsel durch das Betriebsystem
+    \item Speichern und Laden von Prozesszuständen
+    \item Interrupts und Trap handler
+    \item Aktualisierung von TLB und Cache
+    \item zusätzliche Speicher und Kopieraufwand bei Kommunikation und Systemcalls
+\end{itemize}}
+
+Diese Effekte führen dazu, dass zu viele Prozesse die Gesamtperformance deutlich verschlechtern können.
+Außerdem stehen die CPU Kerne nciht ausschließlich dem MPI Programm zur Verfügung.
+Andere Systemprozesse konkurrieren ebenfalls um Rechnezeit. Dadurch ist es oft unrealistisch, alle Kerne dauerhaft vollständig, mit reinen MPI / GameOfLife Prozessen auszulassen.
+
+Zusätzliche erschweren moderen CPU Architekturen die theoretische optimale Wahl von N weiter.
+Unterschiedliche Kernarten wie Performance und Efficiency Kerne  , Hyperthreading sowie verschiedene Cache Ebenen beeinflusen die tatsächliche Parallelisierbarkeit erheblich.
+
+Zusammenfassen sollte die Anzahl der MPI Prozesse in der Regel nahe an der phyisschen Kerne liegen (ohne die Hyperthreading Kerne zu beachten).
+Im Allgemeinem, ist als general rule-of-thumb die Anzhal Kerne - 1 als orientierung für MPI prozesse zu nehmen.
+Eine deutlich höhere Prozesszahl führt dementsprechend nicht zu besser, im gegenteil eher zur schlechteren Performance.
+\subsubsection{Ist unser MPI use-case passend?}
+Bevor über die Sinnhaftigkeit der Anwendung von MPI in unserem Falle diskutiert wird, sollte sich an den offiziellen MPI use case orientieren:
+MPI ist eine standardisierte Bibliotheksspezifikation für den Nachrichtenaustausch zwischen Prozessen, die leistungsfähige parallele und verteile Programme auf Clustern und Supercomputern ermöglicht.\cite{mpi}.
+Dementsprechend ergibt sich aus Beschreibung ein klares Muster in welchen Richtung sich MPI orientiert: Cluster und Supercomputern.
+Nun auch wenn unsere privaten System uns allen sehr ans Herz gewachsen sind, lässt sich leider sagen, dass wir diese Leider nicht als "Supercomputern" klassifizieren lassen.
+GameOfLife orientiert sich auf Endconsumer-Hardware und als Projekt der Parallelisierbarkeit. Um das Arbeitspensum zu ordentlich zu verteilen, mangelt es uns diesbezüglich an der Hardware-Rahmen-Umgebung.
+Dementsprechend lässt sich tatsächlich schließen, dass der Einsatz von MPI in unserem Fall an unserem Ziel vorbeischießt.
+
+Zukünfigt werden wir uns bei dem executen unseren Prozesses dafür entscheiden, die Prozessanzahl auf 1 zu stellen.
+\subsubsection{Proof-of-Concept: Welche Infrastruktur wäre für ein verteilten Betrieb erforderlich?}
+
+Nun einfach zu sagen, "nö geht nicht" wäre doch ein Ticken zu leicht. Deswegen entscheiden wir uns dazu noch zu Bestimmen was denn fehlen würde unsere Privaten rechnen und Endconsumer-Hardware zu Clustern umzufunktionieren.
+Dabei ist die Antwort relativ leicht und überschaubar:
+\begin{verbatim}
+    Ein gemeinsames Netzwerk
+\end{verbatim}
+
+Nun um ein lokales Netzwerk aufzubauen, müsste man aktuelle Hardware umstecken, transportieren und Aufbauen.
+Dies würde für ein Prof-Of-Concept den Rahmen sprengen.
+
+Wenn es doch blos eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über das Internet zu erstellen...
+
+\subsection{OpenMP}
+
+
+\subsection{Cuda}
+\subsection{Optimierungen}
+

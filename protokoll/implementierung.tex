@@ -1,4 +1,3 @@
-
 \section{Implementierung}
 Die finale Version der Implementierung besitzt Abschnitte welche mit Hilfe von OpenMP parallelisiert wurden, Abschnitte welche mithilfe von MPI auf verschiedene Rechner verteilt werden können und nutzt CUDA um die Berechnung der nächsten Generation auf der GPU durchzuführen.
 Nachdem das Programm gestartet wurde, wird das Board initialisiert heirbei wird das Board entweder mit Large\_Space\_Ship anordnungen gefüllt oder zufällig mit lebendigen und toten Zellen.
@@ -51,7 +50,7 @@ Danach wird bestimmt, wie viele Blöcke und Threads pro Block benötigt werden, 
 Hierbei wird eine Blockgröße von 16 x 16 Threads verwendet.
 Da das Programm auf verschiedenen GPUs laufen soll, welche start unterschiedlich mächtig sind, wird eine Blockgröße von 16 x 16 verwendet, da dies auf den meisten GPUs gut funktioniert.
 Die Anzahl der benötigten Blöcke wird aus der Größe des Snippeds und der Blockgröße berechnet(\ref{code:starten_des_cuda_kernels}).
-Anschließend wird der CUDA Kernel gestartet.
+Anschließend wird der CUDA Kernel gestartet. Im Punkt Design entscheidung wird diesbezüglich tiefer darauf eingegangen.
 \begin{center}
   \begin{codeblock}
 dim3 threadsPerBlock(16, 16);
@@ -86,7 +85,7 @@ Der Ein-Prozess-Modus bildet somit die funktionale Grundlage der Implementierung
 
 \subsection{Mehrere Prozesse} % Sebastian
 Wird das Programm mit mehr als einem Prozess gestartet, müssen noch einige zusätzliche Zwischenschritte ausgeführt werden.
-\subsubsection{Master Prokess}
+\subsubsection{Master Prozess}
 Der Master Prozess ist der Koordinator der Berechnung.
 Er teilt das Board in chunks auf und sendet diese an dei Worker Prozesse zur berechnung.
 Der Master Prozess ist der Prozess, welcher die höchste Prozessnummer von MPI zugewiesen bekommt.

@@ -4,14 +4,14 @@
 
 Die Installationsanleitung bezieht sich für windows-systeme. Durch die verschieden genutzten Bibliotekhen leiten sich mehrere Abhängikeiten ab:
 \begin{itemize}
-    \item C-compiler (hier: MSVC) 
-    \item OpenMP 
-    \item NVCC (Nvidia cuda compiler) 
-    \item MPI 
+    \item C-compiler (hier: MSVC)
+    \item OpenMP
+    \item NVCC (Nvidia cuda compiler)
+    \item MPI
 \end{itemize}
 
-\subsubsection{MSVC} 
-Der C-Compiler MSVC wird am einfachsten über die zusätzliche IDE Visual Studio von Microsoft installiert. 
+\subsubsection{MSVC}
+Der C-Compiler MSVC wird am einfachsten über die zusätzliche IDE Visual Studio von Microsoft installiert.
 Wichtig bei der Installation ist zu beachten, dass man Desktop development with C++ angetickt hat (siehe bild).
 Ausschlaggebend für die installation wird Cmake sein, welches zum orchestrieren des build-chain verwendet wird.
 \begin{figure}[H]
@@ -32,11 +32,11 @@ Die Treiber mit der jeweiligen Installationsanleitung ist ebenfalls über die \h
 \subsection{Build And Run}
 
 \subsubsection{Build}
-Wie bereits oben verwendet wird zur Orcherstrierung der build-tool-chain cmake verwendet. 
-Bekannte IDEs wie (MSVS, Clion, etc.) oft automatisierte Cmake erkennung bei öffnen des Projekts. 
-Falls dies nicht klappen sollte, steht folglich eine schnelle Anleitung wie man dies über die Kommandozeile kompilieren kann. 
+Wie bereits oben verwendet wird zur Orcherstrierung der build-tool-chain cmake verwendet.
+Bekannte IDEs wie (MSVS, Clion, etc.) oft automatisierte Cmake erkennung bei öffnen des Projekts.
+Falls dies nicht klappen sollte, steht folglich eine schnelle Anleitung wie man dies über die Kommandozeile kompilieren kann.
 
-Damit die bekannten Cmake und die weiteren Tools im Path angegeben wird, muss die MSVS Terminal session geladen werden oder gleich das integrierte Terminal genutzt werden. 
+Damit die bekannten Cmake und die weiteren Tools im Path angegeben wird, muss die MSVS Terminal session geladen werden oder gleich das integrierte Terminal genutzt werden.
 Die Terminal session wird über
 
 \begin{codeblock}
