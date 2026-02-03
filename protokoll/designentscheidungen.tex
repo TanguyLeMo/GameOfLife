@@ -16,7 +16,7 @@ Die Wahl der Anzahl an MPI Prozessen N stellt einen klassischen Zielkonflikt dar
 
 Ist N kleiner als die Anzahl der verfügbaren CPU Kerne, wird die vorhandene Hardware nicht vollständig ausgelastet. Rechenleistung bleibt ungenutzt und die potenzielle Parallelität wird nicht ausgeschöpft.
 
-Ist N hingegen größer als die Anzahl der CPU Kerne, entsteht Oversubscription. In diesem Fall können nicht alle Prozesse gleichzeitig ausgeführt werden. Das Betriebsystem muss Prozesse zeitlich multiplexen, was zusätzliche KontextWechsel verursacht und damit spürbaren Overhead erzeugt.
+Ist N hingegen größer als die Anzahl der CPU Kerne, entsteht Oversubscription. In diesem Fall können nicht alle Prozesse gleichzeitig ausgeführt werden. Das Betriebsystem muss Prozesse zeitlich multiplexen, was zusätzliche Kontextwechsel verursacht und damit spürbaren Overhead erzeugt.
 Besonders problematisch ist die bei synchronen MPI Programmen, da der Hauptprozesse auf alle Worker warten muss bevor das nächste Boardsnippet berechnet werden kann.
 
 Ein Beispiel verdeutlicht dieses Verhalten. Angenommen, das Game of Life wird mit 16 MPI Prozessen auf einem System mit 4 CPU Kernen gestartet. Dann können zu jedem Zeitpunkt nur vier Prozesse tatsächlich rechnen, während die übrigen warten müssen.
@@ -72,7 +72,7 @@ Man könnte argumentieren, dass kleinere Teilprobleme pro Prozess zu kürzeren R
     \item Aktualisierung von TLB und Cache
     \item zusätzliche Speicher und Kopieraufwand bei Kommunikation und Systemcalls
 \end{itemize}}
-
+%TODO: hinzufügen von Quellen, OSTEP maybe?
 Diese Effekte führen dazu, dass zu viele Prozesse die Gesamtperformance deutlich verschlechtern können.
 Außerdem stehen die CPU Kerne nciht ausschließlich dem MPI Programm zur Verfügung.
 Andere Systemprozesse konkurrieren ebenfalls um Rechnezeit. Dadurch ist es oft unrealistisch, alle Kerne dauerhaft vollständig, mit reinen MPI / GameOfLife Prozessen auszulassen.
@@ -106,6 +106,50 @@ Dies würde für ein Prof-Of-Concept den Rahmen sprengen.
 Wenn es doch blos eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über das Internet zu erstellen...
 
 \subsection{OpenMP}
+%TODO:Terminiologie: declare Prozesse und threads
+OpenMP orientiert sich zur Parallelisierung von Berechnungsprozessen. Typischer weiße werden diese auf große For schleifen angewendet.
+Der große Vorteil, den OpenMP im gegenzug zu MPI bietet, sind die erzeugten Threads im Gegenzug zu den Erzeugten Prozessen.
+%TODO Terminiologie:generation
+Die Vorteile gegenüber ganzen Prozessen, ist der gemeinsamer Heapspeicher der untereinander geteilt wird (ergo einfacherer Speicheraustausch), Leichtgewichtigkeit (ergo, schenellerer Kontextwechsel und start/beendigung).
+Das Prinzip und Anwendungsgebiet von Threads an sich eignet sich eben genau für lokale Systeme und somit unseren Use-Case.
+
+Am Anfang hatte sich OpenMP für die Parallelisierung der Bererchnung zur neuen Generation geeignet.
+\begin{center}
+    \begin{codeblock}
+        #pragma omp parallel for
+    for (int r = 0; r < rows; ++r)
+    {
+        for (int c = 0; c < cols; ++c)
+        {
+            const int liveNeighbors = circular ? count_live_neighbors_circular(r, c) : count_live_neighbors(r, c);
+            if (board[r][c])
+            {
+                newBoard[r][c] = (liveNeighbors == 2 || liveNeighbors == 3);
+            }
+            else
+            {
+                newBoard[r][c] = (liveNeighbors == 3);
+            }
+        }
+    }
+    \end{codeblock}
+\end{center}
+Der riesen vorteil den OpenMP bietet ist die einfache Erweiterung von seriell zu Parralel.
+Bei der Anzahl zu wählender Threads handelt es sich in diesem Fall wieder zu einem änlichen Dilemma wie bei der Wahl der MPI Prozesse.
+Kurz gefasst:
+{\footnotesize
+\begin{verbatim}
+    N > Anzahl Kerne : Warten auf zu kurz kommende
+    Threads + Overhead
+    N < Anzahl Kerne : Keine volle Auslastung der Resourcen.
+\end{verbatim}
+}
+Durch den ausschlaggebenden Unterschied von Threads zu Prozessen haben wir allerdings den Vorteil eines deutlich geringeren Overhead.
+Der Overhead vernachlässigen und den Standard von OpenMP bei der Prozessanzahl, welches so viele Threads kreiert wie es Kerne gibt (mit Hyperthreading kerne gezählt), freien Lauf geben.
+
+Dies ist der Haupteinsatz von OpenMP in unserem Projekt des Game Of Life.
+Weiterführend ergab sich der Einsatz von OpenMP beim initialisieren des Spielfelder, da diese bereits als For-Schleifen implementiert worden sind und dementsprechend sehr leicht zu erweiterten.
+Dies führte zu einem kleinen Speedboost ohne hohe Kosten der Entwicklingsanstrengungen.
 
 
 \subsection{Cuda}

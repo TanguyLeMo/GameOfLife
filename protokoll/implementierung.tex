@@ -15,7 +15,7 @@ Dadurch ist es nicht möglich eine Zelle nach dem anderen zu berechnen ohne dass
 Um dieses Problem zu lösen, wird die neue Generation in einem separaten Board gespeichert und nach der Berechnung mit dem aktuellen Board ausgetauscht.
 Bei der Berechnung wird unterschieden, ob das Programm mit einem Prozess gestartet wurde oder ob eine Parallelisierung mit MPI verwendet wird.
 Um, trotz der Differenzierung, den Code übersichtlich zu halten, wurden die gemeinsamen Teile der Berechnung in Funktionen ausgelagert.
-
+%TODO vom Tanguy: Hinzufügen von dem Random device mit thread number als seed bei omp
 \subsection{Berechnung der nächsten Generation}
 Jede Zelle, benötigt alle Nachbarn um ihren neuen Zustand zu berechnen.
 Wenn ein Feld mit der Größe height x width berechnet werden soll, muss das Board welches die aktuelle Generation enthält, um eine Zelle in jede rihctung größer sein, als das zu berechnende Feld.
