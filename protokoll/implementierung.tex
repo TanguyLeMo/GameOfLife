@@ -50,7 +50,6 @@ Einen Bereich, der Platz für die Dimension (height + 2) x (width + 2) hat, für
 Anschließend werden die Daten des aktuellen Snippeds in den GPU Speicher kopiert.
 Danach wird bestimmt, wie viele Blöcke und Threads pro Block benötigt werden, um das gesamte Snipped zu berechnen.
 Hierbei wird eine Blockgröße von 16 x 16 Threads verwendet.
-Da das Programm auf verschiedenen GPUs laufen soll, welche start unterschiedlich mächtig sind, wird eine Blockgröße von 16 x 16 verwendet, da dies auf den meisten GPUs gut funktioniert.
 Die Anzahl der benötigten Blöcke wird aus der Größe des Snippeds und der Blockgröße berechnet(\ref{code:starten_des_cuda_kernels}).
 Anschließend wird der CUDA Kernel gestartet.
 \begin{center}
