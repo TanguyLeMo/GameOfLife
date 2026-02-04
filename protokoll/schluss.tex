@@ -5,7 +5,7 @@ Da das bottleneck der Simulation der verwendete Speicher und das kopieren oder S
 \subsubsection{Recycling der Snippet Daten beim Senden}
 In der Aktuellen implementierung, wird zu beginn jeder Berechnung, der nächsten Generation, das komplette Snippet an den Prozess gesendet.
 Die Daten die hier am Worker Prozess ankommen, sind größtenteils identisch mit denen die noch im Speicher liegen.
-Die Daten die im Outputspeicher der vorherigen Iteration liegen, sind identisch, außer dass die neuen Daten zusätzlich noch den Rahmen beinhalten (\nameref{fig:Speicher_Wiederverwenden_MPI}).
+Die Daten die im Outputspeicher der vorherigen Iteration liegen, sind identisch, außer dass die neuen Daten zusätzlich noch den Rahmen beinhalten (\cref{fig:Speicher_Wiederverwenden_MPI}).
 \begin{figure}[!h]
     \centering
     \includegraphics[width=0.5\textwidth]{bilder/Memory_Reuse_Theory_MPI.png}
@@ -25,7 +25,7 @@ Das senden der Daten über MPI, kann abstrahiert auch als das kopieren der Daten
 Wenn man diese Sichtweise annimmt, ist es offensichtlich, dass die Daten nicht nur zwischen den prozessen Kopeirt werden, sondern auch innerhalb eines Prozesses.
 Die Grafikkarte, besitzt ihren eingenen Speicher.
 Deshalb werden die Daten aus dem Speicherbereich des Prozesses in den speicher der GPU kopiert.
-Es lässt sich also die gleiche Optimierung, die für das senden über MPI getroffen wurde, auch auf das kopieren in den Grafikkartenspeicher anwenden (\nameref{fig:Speicher_Wiederverwenden_GPU}).
+Es lässt sich also die gleiche Optimierung, die für das senden über MPI getroffen wurde, auch auf das kopieren in den Grafikkartenspeicher anwenden (\cref{fig:Speicher_Wiederverwenden_GPU}).
 \begin{figure}[!h]
     \centering
     \includegraphics[width=0.5\textwidth]{bilder/Memory_Reuse_Theory_GPU.png}
@@ -54,7 +54,7 @@ Die Daten die in den Folgegenerationen an die Worker Prozesse oder die GPU gesen
 \end{table}
 \vspace{-20pt}
 
-Diese zwei Optimierungen können kombiniert werden um dem Prozess und der GPU nur die Border zu senden, aber den Gesamten neuen Chunk zurück zu bekommen (\nameref{fig:Speicher_Wiederverwenden_Whole}).
+Diese zwei Optimierungen können kombiniert werden um dem Prozess und der GPU nur die Border zu senden, aber den Gesamten neuen Chunk zurück zu bekommen (\cref{fig:Speicher_Wiederverwenden_Whole}).
 \vspace{-20pt}
 \begin{figure}[!h]
     \centering

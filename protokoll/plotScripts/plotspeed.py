@@ -104,6 +104,7 @@ def main():
     plt.plot(x, df["S_omp_to_cuda"], "o-", label="omp → cuda")
 
     plt.axhline(1.0, linestyle="--", alpha=0.5)
+    plt.axhline(12.0, linestyle="--", alpha=0.5)
 
     plt.xticks(x, df["x_label"], rotation=45, ha="right")
     plt.xlabel("Feldgröße (Anzahl Zellen)")
