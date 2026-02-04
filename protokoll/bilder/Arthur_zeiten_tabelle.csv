@@ -1,0 +1,16 @@
+Feldgröße,Seriell,MPI 1,MPI 4,OpenMP,CUDA
+1080x1920,32,18,50,9,5
+3240x5760,296,154,115,55,22
+5400x9600,802,463,245,156,47
+7560x13440,1572,895,415,313,87
+9720x17280,2593,1395,1148,582,146
+11880x21120,3888,2158,1134,722,207
+14040x24960,kein Messwert,3125,1516,1026,286
+16200x28800,kein Messwert,kein Messwert,2002,1314,387
+18360x32640,kein Messwert,kein Messwert,2568,1641,486
+20520x36480,kein Messwert,kein Messwert,3064,2063,678
+22680x40320,kein Messwert,kein Messwert,3925,2511,745
+24840x44160,kein Messwert,kein Messwert,kein Messwert,2986,1029
+27000x48000,kein Messwert,kein Messwert,kein Messwert,3551,1244
+29160x51840,kein Messwert,kein Messwert,kein Messwert,kein Messwert,1789
+31320x55680,kein Messwert,kein Messwert,kein Messwert,kein Messwert,1684

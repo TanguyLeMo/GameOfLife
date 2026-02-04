@@ -52,59 +52,157 @@ Bei zulanger Dauer eines Testlaufs (ca. ab 4000ms) wird der Test vorzeitig abgeb
 
 \subsection{Ergebnisse}
 
+Die so ermittelten durchschnittlichen Laufzeiten wurden anschließend in Abhängigkeit von der Feldgröße grafisch dargestellt. 
+Auf der x-Achse ist dabei die jeweilige Feldgröße angegeben, während die y-Achse die durchschnittliche Laufzeit in Millisekunden zeigt.\\
+Die Messungen wurden für mehrere Implementierungsvarianten durchgeführt, um den Einfluss unterschiedlicher Parallelisierungskonzepte zu untersuchen. 
+Konkret wurden folgende Varianten betrachtet:
+\begin{itemize}
+  \item eine serielle Referenzimplementierung,
+  \item eine MPI-Implementierung mit einem Prozess,
+  \item eine MPI-Implementierung mit vier Prozessen,
+  \item eine OpenMP-basierte Implementierung,
+  \item eine CUDA-basierte Implementierung
+\end{itemize}
+
+Um die Leistungsgewinne durch Parallelisierung zu veranschaulichen, wurde zusätzlich der Speedup berechnet. 
+Der Speedup wurde definiert als das Verhältnis der Laufzeit zweier aufeinander aufbauender Implementierungen. Zunächst wurde der Speedup von der seriellen Implementierung zur OpenMP-Version bestimmt. 
+Anschließend wurde der zusätzliche Speedup von OpenMP zu CUDA berechnet.Der Speedup wurde ebenfalls in Abhängigkeit von der Feldgröße geplottet. 
+Eine Referenzlinie bei einem Speedup von 1 dient dabei als Orientierung, da Werte oberhalb dieser Linie eine Beschleunigung gegenüber der jeweiligen Referenz darstellen.\\
+
+Alle Messungen wurden auf vier unterschiedlichen Systemen durchgeführt, um die Ergebnisse nicht auf eine einzelne Hardwarekonfiguration zu beschränken:
+
+\begin{itemize}
+  \item System Hannes: i9 14900K, 64GB 6000 ddr5, RTX 4090 24GB 
+  \item System Arthur: i7 8700k, 16GB 3200 ddr4, GTX 1080ti 11GB
+  \item System Sebastian: i5 12400f, 16GB 2400 ddr4, RTX 3060ti 16GB
+  \item System Tanguy: 9800x3d, 32GB 3600MT ddr5, RTX 5070ti 16GB
+\end{itemize}
+
+\newpage
+
+\begin{table}[!h]
+\caption{Durchschnittliche Laufzeiten (ms) pro Feldgröße.\\
+System Hannes: i9 14900K, 64GB 6000 ddr5, RTX 4090 24GB}
+\label{tab:zeiten}
+\pgfplotstabletypeset[
+  columns={Feldgröße,Seriell,MPI 1,MPI 4,OpenMP,CUDA},
+  columns/Feldgröße/.style={string type},
+  columns/Seriell/.style={string type},
+  columns/MPI 1/.style={string type},
+  columns/MPI 4/.style={string type},
+  columns/OpenMP/.style={string type},
+  columns/CUDA/.style={string type},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule},
+]{bilder/Hannes_zeiten_tabelle.csv}
+\end{table}
+
+
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Hannes_plot_multi.png}
-    \caption{Zeitvergleich System: }
+    \caption{Zeitvergleich System Hannes: i9 14900K, 64GB 6000 ddr5, RTX 4090 24GB }
     \label{fig:Graph_Multiplot_Hannes}
 \end{figure}
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Hannes_speedup_chain.png}
-    \caption{Speedup System: }
+    \caption{Speedup System Hannes: i9 14900K, 64GB 6000 ddr5, RTX 4090 24GB }
     \label{fig:Graph_SpeedUp_Hannes}
 \end{figure}
+
+\begin{table}[!h]
+\caption{Durchschnittliche Laufzeiten (ms) pro Feldgröße. \\
+ System Arthur: i7 8700k, 16GB 3200 ddr4, GTX 1080ti 11GB}
+\label{tab:zeiten}
+\pgfplotstabletypeset[
+  columns={Feldgröße,Seriell,MPI 1,MPI 4,OpenMP,CUDA},
+  columns/Feldgröße/.style={string type},
+  columns/Seriell/.style={string type},
+  columns/MPI 1/.style={string type},
+  columns/MPI 4/.style={string type},
+  columns/OpenMP/.style={string type},
+  columns/CUDA/.style={string type},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule},
+]{bilder/Arthur_zeiten_tabelle.csv}
+\end{table}
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Arthur_plot_multi.png}
-    \caption{Zeitvergleich System: }
+    \caption{Zeitvergleich System Arthur: i7 8700k, 16GB 3200 ddr4, GTX 1080ti 11GB }
     \label{fig:Graph_Multiplot_Arthur}
 \end{figure}
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Arthur_speedup_chain.png}
-    \caption{Speedup System: }
+    \caption{Speedup System Arthur: i7 8700k, 16GB 3200 ddr4, GTX 1080ti 11GB }
     \label{fig:Graph_SpeedUp_Arthur}
 \end{figure}
+
+\begin{table}[!h]
+\caption{Durchschnittliche Laufzeiten (ms) pro Feldgröße. \\
+System Sebastian: i5 12400f, 16GB 2400 ddr4, RTX 3060ti 16GB}
+\label{tab:zeiten}
+\pgfplotstabletypeset[
+  columns={Feldgröße,Seriell,MPI 1,MPI 4,OpenMP,CUDA},
+  columns/Feldgröße/.style={string type},
+  columns/Seriell/.style={string type},
+  columns/MPI 1/.style={string type},
+  columns/MPI 4/.style={string type},
+  columns/OpenMP/.style={string type},
+  columns/CUDA/.style={string type},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule},
+]{bilder/Sebastian_zeiten_tabelle.csv}
+\end{table}
+
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Sebastian_plot_multi.png}
-    \caption{Zeitvergleich System: }
+    \caption{Zeitvergleich System Sebastian: i5 12400f, 16GB 2400 ddr4, RTX 3060ti 16GB }
     \label{fig:Graph_Multiplot_Sebastian}
 \end{figure}
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Sebastian_speedup_chain.png}
-    \caption{Speedup System: }
+    \caption{Speedup System Sebastian: i5 12400f, 16GB 2400 ddr4, RTX 3060ti 16GB }
     \label{fig:Graph_SpeedUp_Sebastian}
 \end{figure}
+
+\begin{table}[!h]
+\caption{Durchschnittliche Laufzeiten (ms) pro Feldgröße.\\
+System Tanguy: 9800x3d, 32GB 3600MT ddr5, RTX 5070ti 16GB}
+\label{tab:zeiten}
+\pgfplotstabletypeset[
+  columns={Feldgröße,Seriell,MPI 1,MPI 4,OpenMP,CUDA},
+  columns/Feldgröße/.style={string type},
+  columns/Seriell/.style={string type},
+  columns/MPI 1/.style={string type},
+  columns/MPI 4/.style={string type},
+  columns/OpenMP/.style={string type},
+  columns/CUDA/.style={string type},
+  every head row/.style={before row=\toprule, after row=\midrule},
+  every last row/.style={after row=\bottomrule},
+]{bilder/Tanguy_zeiten_tabelle.csv}
+\end{table}
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Tanguy_plot_multi.png}
-    \caption{Zeitvergleich System: }
+    \caption{Zeitvergleich System Tanguy: 9800x3d, 32GB 3600MT ddr5, RTX 5070ti 16GB }
     \label{fig:Graph_Multiplot_Tanguy}
 \end{figure}
 
 \begin{figure}[!h]
     \centering
     \includegraphics[width=1\textwidth]{bilder/Tanguy_speedup_chain.png}
-    \caption{Speedup System: }
+    \caption{Speedup System Tanguy: 9800x3d, 32GB 3600MT ddr5, RTX 5070ti 16GB }
     \label{fig:Graph_SpeedUp_Tanguy}
 \end{figure}
