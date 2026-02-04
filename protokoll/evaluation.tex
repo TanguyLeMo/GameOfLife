@@ -49,62 +49,173 @@ Auf diese Weise lassen sich sowohl der aktuelle Zeitbedarf als auch der durchsch
 
 Bei zulanger Dauer eines Testlaufs (ca. ab 4000ms) wird der Test vorzeitig abgebrochen, da dann die Sinnhaftigkeit der Simulation nicht mehr gegeben ist. Aufgrund dessen sind für manchen Implementierungen Messwerte nur bis zu einer gewissen Spielfeldgröße dokumentiert.
 
+\subsubsection{Verwendete Systeme}
+
+Die Durchführung der Leistungstests erfolgt auf insgesamt vier verschiedenen Systemen mit unterschiedlicher Hardware-Ausstattung, um eine umfassende Evaluierung der implementierten Lösung über verschiedene Plattformen hinweg zu ermöglichen.
+
+Die Geschwindigkeit des Programms ist mehrheitlich von den folgenden Hardware-Komponenten abhängig:
+\begin{itemize}
+    \item Prozessorarchitektur, Geschwindigkeit und Anzahl der verfügbaren Kerne
+    \item Arbeitsspeichergeneration, Speicherkapazität und Speichergeschwindigkeit
+    \item GPU-Modell und VRAM-Ausstattung
+\end{itemize}
+
+Diese Vielfalt der Test-Systeme ermöglicht es, die Skalierbarkeit der Implementierung zu bewerten und dabei zu verhindern, dass System-spezifische Eigenheiten die Ergebnisse verfälschen.
+
+\begin{table}[H]
+    \centering
+    \begin{adjustbox}{width=\textwidth}
+        \begin{tabular}{|c|c|c|c|c|}
+            \rowcolor{lightgray}
+            \hline
+            & \textbf{Arthur} & \textbf{Hannes} & \textbf{Sebastian} & \textbf{Tanguy} \\
+            \hline
+            \textbf{CPU} & i7-8700k 4.8GHz  & i9-14900k & i5-12400f 4.4GHZ & Ryzen7 9800x3d 5.2GHz \\
+            \hline
+            \textbf{Kerne/Threads} & 6/12 & TODO: & 6/12 & 8/16 \\
+            \hline
+            \textbf{RAM} & 16Gb 3200 ddr4 & 64Gb 6000 ddr5 & 16Gb 2400 ddr4 & 32Gb 3600MT ddr5  \\
+            \hline
+            \textbf{GPU} & 1080Ti 11Gb & RTX 4090 24Gb & RTX 3060Ti 8Gb & RTX 5070Ti 16Gb \\
+            \hline
+        \end{tabular}
+    \end{adjustbox}
+    \caption{Übersicht der verwendeten Testsysteme}
+    \label{tab:test_systems}
+\end{table}
+
+\subsubsection{Laufzeitanalyse}
+
+Die Laufzeitanalyse zeigt die Performance der Game-of-Life-Simulation über verschiedene Implementierungsvarianten hinweg.
+Dabei werden die folgenden Varianten miteinander verglichen:
+
+\begin{itemize}
+    \item \textbf{Serielle Implementierung:} Eine Baseline-Implementierung ohne Parallelisierung, die auf einem einzelnen CPU-Kern ausgeführt wird.
+    \item \textbf{OpenMP-Implementierung:} Eine Multi-Threading-Variante mit OpenMP-Parallelisierung zur Nutzung mehrerer CPU-Kerne auf einem System.
+    \item \textbf{MPI-Implementierung(n=1):} Eine verteilte Implementierung mit MPI, jedoch nur mit einem Prozess, um den Overhead von MPI zu evaluieren.
+    \item \textbf{MPI-Implementierung(n=4):} Eine verteilte Implementierung mit MPI für die Parallelisierung über mehrere Prozesse, potenziell auf verschiedenen Maschinen.
+    \item \textbf{CUDA-GPU-Implementierung:} Eine Implementierung mit GPU-Beschleunigung mittels CUDA für die Berechnung auf der Grafikeinheit.
+\end{itemize}
 
 \subsection{Ergebnisse}
 
+Die durchgeführten Messungen zeigen, wie die Laufzeit einer einzelnen Generation mit steigender Spielfeldgröße zunimmt.
+Die Größe des Spielfeldes wird wie beschrieben durch einen ganzzahligen Multiplikationsfaktor skaliert, ausgehend von einer Basisauflösung von 1080 $\times$ 1920 Zellen.
 
-\begin{figure}[!h]
-    \centering
-    \includegraphics[width=1\textwidth]{bilder/Hannes_plot_multi.png}
-    \caption{Zeitvergleich System: }
-    \label{fig:Graph_Multiplot_Hannes}
-\end{figure}
+Besonders interessant ist die Beobachtung, dass die verschiedenen Implementierungen unterschiedliche Skalierungsverhalten aufzeigen.
+Während die serielle Variante bei großen Spielfeldern schnell an ihre Grenzen stößt, zeigen die parallelen Implementierungen bessere Skalierungseigenschaften, erfordern aber auch einen gewissen Overhead für Kommunikation und Synchronisation.
 
-\begin{figure}[!h]
-    \centering
-    \includegraphics[width=1\textwidth]{bilder/Hannes_speedup_chain.png}
-    \caption{Speedup System: }
-    \label{fig:Graph_SpeedUp_Hannes}
-\end{figure}
+Die GPU-beschleunigte Variante zeigt insbesondere bei großen Spielfeldern erhebliche Leistungsvorteile, da die Parallelisierungsmöglichkeiten auf GPU-Hardware optimal genutzt werden können.
 
-\begin{figure}[!h]
-    \centering
-    \includegraphics[width=1\textwidth]{bilder/Arthur_plot_multi.png}
-    \caption{Zeitvergleich System: }
-    \label{fig:Graph_Multiplot_Arthur}
-\end{figure}
+In \cref{fig:Laufzeiten_Alle_Systeme} ist der Laufzeitvergleich der verschiedenen Implementierungsvarianten über alle Testsysteme hinweg dargestellt.
 
-\begin{figure}[!h]
+\begin{figure}
     \centering
-    \includegraphics[width=1\textwidth]{bilder/Arthur_speedup_chain.png}
-    \caption{Speedup System: }
-    \label{fig:Graph_SpeedUp_Arthur}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Hannes_plot_multi.png}
+        \caption{System Hannes}
+        \label{fig:Graph_Multiplot_Hannes}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Arthur_plot_multi.png}
+        \caption{System Arthur}
+        \label{fig:Graph_Multiplot_Arthur}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Sebastian_plot_multi.png}
+        \caption{System Sebastian}
+        \label{fig:Graph_Multiplot_Sebastian}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Tanguy_plot_multi.png}
+        \caption{System Tanguy}
+        \label{fig:Graph_Multiplot_Tanguy}
+    \end{subfigure}
+    \caption{Laufzeitvergleich der Implementierungsvarianten über alle Testsysteme}
+    \label{fig:Laufzeiten_Alle_Systeme}
 \end{figure}
+Die Bilder zeigen, dass unabhängig vom Testsystem ähnliche Trends in der Laufzeitentwicklung erkennbar sind.
+Die Unterschiede der verschiedenen Implementierungen sind dabei auf die jeweils unterschiedlich abgestimmte Hardware zurückzuführen.
 
-\begin{figure}[!h]
-    \centering
-    \includegraphics[width=1\textwidth]{bilder/Sebastian_plot_multi.png}
-    \caption{Zeitvergleich System: }
-    \label{fig:Graph_Multiplot_Sebastian}
-\end{figure}
 
-\begin{figure}[!h]
-    \centering
-    \includegraphics[width=1\textwidth]{bilder/Sebastian_speedup_chain.png}
-    \caption{Speedup System: }
-    \label{fig:Graph_SpeedUp_Sebastian}
-\end{figure}
+\subsubsection{Speedup und Skalierbarkeit}
 
-\begin{figure}[!h]
-    \centering
-    \includegraphics[width=1\textwidth]{bilder/Tanguy_plot_multi.png}
-    \caption{Zeitvergleich System: }
-    \label{fig:Graph_Multiplot_Tanguy}
-\end{figure}
+Der Speedup ist definiert als das Verhältnis der Laufzeit der seriellen Implementierung zur Laufzeit der parallelisierten Variante für das gleiche Problem:
 
-\begin{figure}[!h]
+$$\text{Speedup} = \frac{T_{\text{serial}}}{T_{\text{parallel}}}$$
+
+Ein linearer Speedup (Speedup = Anzahl der Prozessoren) bedeutet perfekte Parallelisierung ohne Overhead.
+Ein Speedup von weniger als eins bedeutet, dass der Overhead der Parallelisierung größer ist als der Nutzen der durch die Parallelisierung erreicht wird.
+Diese ist mit hilfe einer gestrichelten Linie in den Speedup-Diagrammen dargestellt
+Die gemessenen Speedup-Kurven zeigen typische Charakteristiken von parallel-skalierenden Systemen:
+
+\begin{itemize}
+    \item \textbf{Anfängliche Skalierung:} Bei kleineren Spielfeldgrößen oder wenigen Prozessoren ist der Speedup oft nahezu linear.
+    \item \textbf{Kommunikations-Overhead:} Mit zunehmender Anzahl von MPI-Prozessen wird der Kommunikationsaufwand zum limitierenden Faktor, was zu sub-linearem Speedup führt.
+    \item \textbf{GPU-Effizienz:} Die GPU-Implementierung zeigt eine gute Skalierbarkeit mit der Problemgröße, da die Computeintensität des Game-of-Life-Algorithmus mit wachsendem Spielfeld zunimmt.
+\end{itemize}
+
+Gemäß Amdahls Gesetz ist der maximal erreichbare Speedup durch die Fraktion des sequenziellen Codes limitiert:
+
+$$\text{Speedup}_{\max} = \frac{1}{f + \frac{1-f}{n}}$$
+
+wobei $f$ der Anteil des nicht-parallelisierbaren Codes und $n$ die Anzahl der Prozessoren ist.
+In der vorliegenden Implementierung dominiert die parallele Berechnung der Generationen, während der Anteil des sequenziellen Overheads (Initialisierung, Ein-/Ausgabe) gering ist, was zu relativ guten Speedup-Werten führt.
+Der individuelle Speedup für jedes System ist in \cref{fig:Speedup_Alle_Systeme} dargestellt.
+Der Speedup wurde zum einen zwischen der seriellen und OpenMP/MPI Implementierung, zum anderen zwischen der OpenMP/MPI und der CUDA Implementierung berechnet.
+%TODO: Amdahls Law(Theoretisch maximalen Speedup) in grafik einfügen
+\begin{figure}
     \centering
-    \includegraphics[width=1\textwidth]{bilder/Tanguy_speedup_chain.png}
-    \caption{Speedup System: }
-    \label{fig:Graph_SpeedUp_Tanguy}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Hannes_speedup_chain.png}
+        \caption{System Hannes}
+        \label{fig:Graph_SpeedUp_Hannes}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Arthur_speedup_chain.png}
+        \caption{System Arthur}
+        \label{fig:Graph_SpeedUp_Arthur}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Sebastian_speedup_chain.png}
+        \caption{System Sebastian}
+        \label{fig:Graph_SpeedUp_Sebastian}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{bilder/Tanguy_speedup_chain.png}
+        \caption{System Tanguy}
+        \label{fig:Graph_SpeedUp_Tanguy}
+    \end{subfigure}
+    \caption{Speedup-Vergleich über alle Testsysteme}
+    \label{fig:Speedup_Alle_Systeme}
 \end{figure}
+\FloatBarrier
+
+\subsubsection{GPU-Auslastung und Profiling}
+\vspace{-30pt}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{bilder/Nsight.png}
+    \caption{Nsight-Profiling-Auswertung}
+    \label{fig:Nsight_Profiling}
+\end{figure}
+\vspace{-10pt}
+Eine detaillierte Analyse der GPU-Auslastung wurde mit NVIDIA Nsight durchgeführt.
+Die Profiling-Daten zeigen, dass die GPU und CPU immer abwechselnd, aber nicht gleichzeitig ausgelastet sind (\cref{fig:Nsight_Profiling}).
+Dies lässt sich dadruch erklären, dass die CPU die Daten für die GPU vorbereitet und anschließend wartet bis die GPU die Berechnung abgeschlossen hat.
+Erst danach werden die Daten wieder von der GPU zurück auf die CPU kopiert.
+Während die GPU rechnet, hat die CPU keine Aufgaben zu erledigen und ist aus, der Anwendung heraus, im Idle Zustand.
