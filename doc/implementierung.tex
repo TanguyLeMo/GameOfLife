@@ -59,7 +59,7 @@ Bei der Berechnung wird unterschieden, ob das Programm mit einem Prozess gestart
 Um, trotz der Differenzierung, den Code übersichtlich zu halten, wurden die gemeinsamen Teile der Berechnung in Funktionen ausgelagert.
 \subsection{Berechnung der nächsten Generation}
 Jede Zelle, benötigt alle Nachbarn um ihren neuen Zustand zu berechnen.
-Wenn ein Feld mit der Größe height x width berechnet werden soll, muss das Board welches die aktuelle Generation enthält, um eine Zelle in jede rihctung größer sein, als das zu berechnende Feld.
+Wenn ein Feld mit der Größe height x width berechnet werden soll, muss das Board welches die aktuelle Generation enthält, um eine Zelle in jede richtung größer sein, als das zu berechnende Feld.
 Das bedeutet, dass das Board die Größe (height+2) x (width+2) besitzen muss (\cref{fig:Visualisierung der Boardgröße}).
 Um dieses zu erstellen, wird die Funktion create\_board\_snipped verwendet.
 \begin{figure}[!h]
@@ -152,7 +152,7 @@ static void callMPI(int ret, std::string_view context)
 
 \subsubsection{Master Prokess}
 Der Master Prozess ist der Koordinator der Berechnung.
-Er teilt das Board in chunks auf und sendet diese an dei Worker Prozesse zur berechnung.
+Er teilt das Board in chunks auf und sendet diese an die Worker Prozesse zur berechnung.
 Der Master Prozess ist der Prozess, welcher die höchste Prozessnummer von MPI zugewiesen bekommt.
 
 Als erstes, muss das Board in Chunks aufgeteilt werden.

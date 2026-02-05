@@ -1,15 +1,18 @@
 \section{Designentscheidungen}
 
-In diesem Kapitel geht um welche und warum diese Designentscheidungen die getroffen worden sind. Wir gehen, aus einer Abstrakten sicht von Grobgranularen Ansicht, des Prozess-Management bishin zum in das Feingranularsten der Parallelisierung der einzelnen Zellberechnung.
+In diesem Kapitel geht um welche und warum diese Designentscheidungen die getroffen wurden. Wir gehen, aus einer Abstrakten sicht von Grobgranularen Ansicht, des Prozess-Management bishin zum in das Feingranularsten der Parallelisierung der einzelnen Zellberechnung.
 \subsection{MPI}
 
 Während der Implementierung von MPI sind mehrere Fragestellungen aufgekommen, die uns die Sinnhaftigkeit und Effizienz der MPI EInsatzes kritisch hinterfragen ließen:
 \begin{itemize}
     \item Was ist die richtige MPI-prozess-Anzahl?
-    \item Ist unser MPI use-case passend?
+    \item Ist MPI für unseren use-case passend?
     \item Welche Infrastruktur wäre für ein verteilten
     Betrieb erforderlich?
 \end{itemize}
+%TODO(meinung Sebastian): MPI ist doch eigentlich für verteilte Syseme da, und nciht für einen Rechner, die argumentation bezieht sichaber auf prozesse auf einem recher
+% Ich hätte eher was in die Richtung geschrieben: MPI Anzahl = anzahl verschiedener rechner.
+% kann auch für einen Rechner verwendet werden, wenn man isolation der Prozesse haben will.
 \subsubsection{Was ist die richtige MPI-prozess-Anzahl?}
 
 Die Wahl der Anzahl an MPI Prozessen N stellt einen klassischen Zielkonflikt dar.
@@ -87,11 +90,11 @@ Eine deutlich höhere Prozesszahl führt dementsprechend nicht zu besser, im geg
 Bevor über die Sinnhaftigkeit der Anwendung von MPI in unserem Falle diskutiert wird, sollte sich an den offiziellen MPI use case orientieren:
 MPI ist eine standardisierte Bibliotheksspezifikation für den Nachrichtenaustausch zwischen Prozessen, die leistungsfähige parallele und verteile Programme auf Clustern und Supercomputern ermöglicht.\cite{mpi}.
 Dementsprechend ergibt sich aus Beschreibung ein klares Muster in welchen Richtung sich MPI orientiert: Cluster und Supercomputern.
-Nun auch wenn unsere privaten System uns allen sehr ans Herz gewachsen sind, lässt sich leider sagen, dass wir diese Leider nicht als "Supercomputern" klassifizieren lassen.
+Nun auch wenn unsere privaten System uns allen sehr ans Herz gewachsen sind, lässt sich leider sagen, dass wir diese Leider nicht als Supercomputer klassifizieren lassen.
 GameOfLife orientiert sich auf Endconsumer-Hardware und als Projekt der Parallelisierbarkeit. Um das Arbeitspensum zu ordentlich zu verteilen, mangelt es uns diesbezüglich an der Hardware-Rahmen-Umgebung.
 Dementsprechend lässt sich tatsächlich schließen, dass der Einsatz von MPI in unserem Fall an unserem Ziel vorbeischießt.
 
-Zukünfigt werden wir uns bei dem executen unseren Prozesses dafür entscheiden, die Prozessanzahl auf 1 zu stellen.
+Zukünftig werden wir uns bei dem executen unseren Prozesses dafür entscheiden, die Prozessanzahl auf 1 zu stellen.
 \subsubsection{Proof-of-Concept: Welche Infrastruktur wäre für ein verteilten Betrieb erforderlich?}
 
 Nun einfach zu sagen, "nö geht nicht" wäre doch ein Ticken zu leicht. Deswegen entscheiden wir uns dazu noch zu Bestimmen was denn fehlen würde unsere Privaten rechnen und Endconsumer-Hardware zu Clustern umzufunktionieren.
@@ -103,7 +106,7 @@ Dabei ist die Antwort relativ leicht und überschaubar:
 Nun um ein lokales Netzwerk aufzubauen, müsste man aktuelle Hardware umstecken, transportieren und Aufbauen.
 Dies würde für ein Prof-Of-Concept den Rahmen sprengen.
 
-Wenn es doch blos eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über das Internet zu erstellen...
+Wenn es doch bloß eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über das Internet zu erstellen...
 
 \subsection{OpenMP}
 %TODO: Profiler erwähnen bei nachschau
@@ -196,7 +199,7 @@ Bevor der Kernel aufgerufen und angewendet werden kann müssen Blockgröße und 
 Wie oben bereits beschrieben hängen beide Abhängigkeiten (Threadanzahl und Block-Größe) so voneinander ab, dass beide miteinander Multipliziert die Anzahl Threads angegeben sollen.
 Wir haben uns dazu entschieden, für jeden Zellzuständ den wir auf dem Board haben ein eigenen Thread kreieren, damit parralel für jeden bestimmbar ist.
 Da man über die Anzahl der Threads mehr Manipulationsmöglichkeiten auf die Grafikkarte hat, haben wir uns dazu entschieden die Anzahl Blocks davon abhängig zu machen.
-Wir haben uns für eine Blockgröße von 16x16 entschieden
+Wir haben uns für eine Blockgröße von 16x16 entschieden.
 Nun Warum 16x16?
 Laut der Cuda Best practices Guide sollte man sich versichen, dass die Blockgröße ein vielfaches von 32 ist. Dies dient der Optimalen ausnutzung der Warps. \cite[Section~10.3, Thread and Block Heuristics]{cuda_best_practices}
 
@@ -276,6 +279,7 @@ Welches ausmultipliziert und ausgerechnet zu
 N = 3
 \]
 führt.
+%TODO(meinung Sebastian): das ist mal viel Heiße Luft um nichts
 
 %TODO NVCC in die Terminololologiedingsibumsi reintun
 %TODO MPI misserfolg schreiben
