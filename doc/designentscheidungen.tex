@@ -10,9 +10,6 @@ Während der Implementierung von MPI sind mehrere Fragestellungen aufgekommen, d
     \item Welche Infrastruktur wäre für ein verteilten
     Betrieb erforderlich?
 \end{itemize}
-%TODO(meinung Sebastian): MPI ist doch eigentlich für verteilte Syseme da, und nciht für einen Rechner, die argumentation bezieht sichaber auf prozesse auf einem recher
-% Ich hätte eher was in die Richtung geschrieben: MPI Anzahl = anzahl verschiedener rechner.
-% kann auch für einen Rechner verwendet werden, wenn man isolation der Prozesse haben will.
 \subsubsection{Was ist die richtige MPI-prozess-Anzahl?}
 
 Die Wahl der Anzahl an MPI Prozessen N stellt einen klassischen Zielkonflikt dar.
@@ -75,9 +72,11 @@ Man könnte argumentieren, dass kleinere Teilprobleme pro Prozess zu kürzeren R
     \item Aktualisierung von TLB und Cache
     \item zusätzliche Speicher und Kopieraufwand bei Kommunikation und Systemcalls
 \end{itemize}}
-%TODO: hinzufügen von Quellen, OSTEP maybe?
+\cite[Chapter~26]{ostep}
+\cite[Chapter~19]{ostep}
+
 Diese Effekte führen dazu, dass zu viele Prozesse die Gesamtperformance deutlich verschlechtern können.
-Außerdem stehen die CPU Kerne nciht ausschließlich dem MPI Programm zur Verfügung.
+Außerdem stehen die CPU Kerne nicht ausschließlich dem MPI Programm zur Verfügung.
 Andere Systemprozesse konkurrieren ebenfalls um Rechnezeit. Dadurch ist es oft unrealistisch, alle Kerne dauerhaft vollständig, mit reinen MPI / GameOfLife Prozessen auszulassen.
 
 Zusätzliche erschweren moderen CPU Architekturen die theoretische optimale Wahl von N weiter.
@@ -86,15 +85,21 @@ Unterschiedliche Kernarten wie Performance und Efficiency Kerne  , Hyperthreadin
 Zusammenfassen sollte die Anzahl der MPI Prozesse in der Regel nahe an der phyisschen Kerne liegen (ohne die Hyperthreading Kerne zu beachten).
 Im Allgemeinem, ist als general rule-of-thumb die Anzhal Kerne - 1 als orientierung für MPI prozesse zu nehmen.
 Eine deutlich höhere Prozesszahl führt dementsprechend nicht zu besser, im gegenteil eher zur schlechteren Performance.
+MPI's schlechtes Verhalten auf ein-Prozessor(multi-core)-systeme  lässt sich auch durch den Use-case von MPI begründen...
+
 \subsubsection{Ist unser MPI use-case passend?}
 Bevor über die Sinnhaftigkeit der Anwendung von MPI in unserem Falle diskutiert wird, sollte sich an den offiziellen MPI use case orientieren:
 MPI ist eine standardisierte Bibliotheksspezifikation für den Nachrichtenaustausch zwischen Prozessen, die leistungsfähige parallele und verteile Programme auf Clustern und Supercomputern ermöglicht.\cite{mpi}.
-Dementsprechend ergibt sich aus Beschreibung ein klares Muster in welchen Richtung sich MPI orientiert: Cluster und Supercomputern.
-Nun auch wenn unsere privaten System uns allen sehr ans Herz gewachsen sind, lässt sich leider sagen, dass wir diese Leider nicht als Supercomputer klassifizieren lassen.
+Dementsprechend ergibt sich aus Beschreibung ein klares Muster in welchen Richtung sich MPI orientiert: \emph{Cluster und Supercomputern}.
+Nun auch wenn unsere privaten System uns allen sehr ans Herz gewachsen sind, lässt sich leider sagen, dass diese sich nicht als Supercomputer klassifizieren.
 GameOfLife orientiert sich auf Endconsumer-Hardware und als Projekt der Parallelisierbarkeit. Um das Arbeitspensum zu ordentlich zu verteilen, mangelt es uns diesbezüglich an der Hardware-Rahmen-Umgebung.
 Dementsprechend lässt sich tatsächlich schließen, dass der Einsatz von MPI in unserem Fall an unserem Ziel vorbeischießt.
 
-Zukünftig werden wir uns bei dem executen unseren Prozesses dafür entscheiden, die Prozessanzahl auf 1 zu stellen.
+Zukünftig werden wir uns bei dem executen unseren Prozesses dafür entscheiden, die Prozessanzahl auf 1 zu stellen. \\
+In Betracht unserer zusätzliche Implementierung von OpenMP, macht MPI auf einzelnen nicht Cluster Systemen noch deutlich weniger Sinn. OpenMPs deutliche, leichtere, schnellere und feingranularere Parralelisierung, die in unserem Use-Case besser geeignet ist.
+MPI hat seine Existenzberechtigung im Kontext von Cluster-Systemen.
+Unter der Annahme, dass uns ein Mehr-System-Cluster zu Verfügung stände, würden wir Argumentieren, die MPI Prozessanzahl \emph{N} gleich die Anzahl Rechner, zu stellen da OpenMP sich optimal für die Kernauslastung kümmern kann, während MPI die Clusterverteilung handhabt.
+
 \subsubsection{Proof-of-Concept: Welche Infrastruktur wäre für ein verteilten Betrieb erforderlich?}
 
 Nun einfach zu sagen, "nö geht nicht" wäre doch ein Ticken zu leicht. Deswegen entscheiden wir uns dazu noch zu Bestimmen was denn fehlen würde unsere Privaten rechnen und Endconsumer-Hardware zu Clustern umzufunktionieren.
@@ -109,9 +114,7 @@ Dies würde für ein Prof-Of-Concept den Rahmen sprengen.
 Wenn es doch bloß eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über das Internet zu erstellen...
 
 \subsection{OpenMP}
-%TODO: Profiler erwähnen bei nachschau
-%TODO: lowest priority: async gpu
-%TODO:Terminiologie: declare Prozesse und threads
+
 OpenMP orientiert sich zur Parallelisierung von Berechnungsprozessen. Typischer weiße werden diese auf große For schleifen angewendet.
 Der große Vorteil, den OpenMP im gegenzug zu MPI bietet, sind die erzeugten Threads im Gegenzug zu den Erzeugten Prozessen.
 Die Vorteile gegenüber ganzen Prozessen, ist der gemeinsamer Heapspeicher der untereinander geteilt wird (ergo einfacherer Speicheraustausch), Leichtgewichtigkeit (ergo, schenellerer Kontextwechsel und start/beendigung).
@@ -155,9 +158,8 @@ Dies ist der Haupteinsatz von OpenMP in unserem Projekt des Game Of Life.
 Weiterführend ergab sich der Einsatz von OpenMP beim initialisieren des Spielfelder, da diese bereits als For-Schleifen implementiert worden sind und dementsprechend sehr leicht zu erweiterten.
 Dies führte zu einem kleinen Speedboost ohne hohe Kosten der Entwicklingsanstrengungen.
 
-%TODO Terminologie WARPS, Kernel, Blocks erläutern
-%TODO: Heatspotting als auslaufdingsbums
-%TODO: MAPPING REDUCE.... OPERATION ERWàhnen %TODO(meinung Sebastian): das mache ich in Implementierung MPI oder? Vorlesung 9
+
+
 \subsection{Cuda}
 
 Cuda bietet sich als Framework für typischer Weise die Sprachen C / C++ an. Bei dieser behandelt man die Manipulation der Grafikkarte. Da es sich bei der Grafikkarte um einer ganz neue Architektur handelt kann man bestehendes Wissen aus Rechenarchitekturen und Betriebsysteme nicht ganz so einfach und blind übernehmen.
@@ -204,7 +206,16 @@ gpu_board_snipped(nullptr),               gpu_out(nullptr)
 Dies ist Sinnvoll, da wir durch CudaMalloc und cudaFree Risiken von Speicherleaks haben (wie bei der klassischen handhabung mit Malloc / free).
 Dank des CPP, können wir nun elegant bei Entweichen des scopes (der GpuHandler instanz) uns auf den automatisierten aufgerufenen Kontruktor verlassen und darüber keine Gedanken mehr machen müssen.
 
-%TODO: callCuda erwähnen, wrapper für sichere nutzung von Cudafunktionien mit Fehlerbehandlung.
+
+\subsubsection{callCuda}
+
+Zur einheitlichen Behandlung von CUDA Fehlern wird ein zentraler Wrapper callCUDA() genutzt. Jede CUDA API Funktion liefert einen Rückgabewert von Typ cuda\_Error\_t, der manuell geprüfft werden müsste.
+Ohne diese Prüfung können Fehler unbemerkt  beliben und erst später zu undefinierten Verhalten oder feschlagenden Kernel Start führen.
+callCUDA ermöglicht es uns dementsprechend übersichtlicher Cudafunktionien zu nutzen.
+
+\begin{codeblock}
+callCUDA(cudaMalloc(&gpu_board_snipped, board_size ), "malloc gpu_board_snippet failed");
+\end{codeblock}
 
 
 \subsubsection{Kernel-Parameter}
@@ -226,8 +237,8 @@ Nun Warum 16x16? \\
 Laut der Cuda Best practices Guide sollte man sich versichen, dass die Blockgröße ein vielfaches von 32 ist. Dies dient der Optimalen ausnutzung der Warps. \cite[Section~10.3, Thread and Block Heuristics]{cuda_best_practices}
 
 Bei der auswahl von 16x16 hatte man sich aus der Sicherheit und der Demuht unseres Unwissens an empfehlungen von der Seite von Nvidia gehalten. \cite{cuda_c_programming_Guide}
-%TODO: MPI misserfolg: Tanguy
-%TODO: Blocksize x y als möglicher Aussicht schreiben: tanguy
+
+
 
 \subsubsection{Kernel Inhalt}
 
@@ -300,9 +311,8 @@ Welches ausmultipliziert und ausgerechnet zu
 N = 3
 \]
 führt.
-%TODO(meinung Sebastian): das ist mal viel Heiße Luft um nichts;FICK DICH
 
-%TODO NVCC in die Terminololologiedingsibumsi reintun: Tanguy
+
 
 
 Diese Auflösung gibt dem NVCC dann die möglichkeit zu wissen wie oft die For-Schleife Iteriert schreibt diese aus.
@@ -327,6 +337,13 @@ Diese räumliche Nachbarschaft ist im Game of Life entscheidend.
 
 Zu end der implementiert aller Technologien waren wir nun auf der suche nach Optimierungsmöglichkeiten unseres Programms.
 
+
+\subsubsection{Datentypen}
+
+Datentypentechnisch Gab es Ursprünglich anstelle eines Arrays an Char / Bytes ein Array an Integer.
+Dementsprechend wurde für jede Zelle ein ganzer Integer kreiert. Da wir allerdings nur 2 Zustände speichern müssen (tot oder lebendig) haben wir uns dazu entschieden diesen Typ mit Bytes / Chars auszutauschen.
+Dies hatte zurfolge, dass wir erheblich weniger Speicher benötigten (um genau zu sein 4 mal so wenig), ohne feature oder weite Einbussen in kauf zu nehmen.
+
 \subsubsection{persistent Memory}
 
 Hierbei haben wir uns angeschaut wie die Speicherreservierung ausschaut.
@@ -334,7 +351,5 @@ An diesem Zustand ist uns aufgefallen, dass wir nach jeder Generation unseren Sp
 
 Nun musste zu jeder Generation, zum zwischenspeichern des neuen Bretts, ein neues, gleichgroßes Array Allokiert und folgich kopiert werden. Da die hohe Frequenz, der Crux unserer Optimierung ist, führen wir genau so oft das Allokieren aus.
 Wurde Mühe Investiert den aktuellen Stand zu Optimieren.  \\
-Dabei haben wir uns entschieden, die Pointer und Speicherbereich am Anfang, bei Initialization des Spielfeldes zu reservieren.
-Da das reservieren
-
-%TODO ifnot already done: board in terminologie
+Dabei haben wir uns entschieden, die Pointer und Speicherbereich am Anfang, bei Initialization des Spielfeldes zu reservieren. 
+Da das reservieren (durch das OS-suchen, reservieren, ..., vgl. \cite[Chapter~17]{ostep}) extremst teuer ist, konnten wir durch das verhindern des Wiederholen der selben Operationen von 10\% schnellerer Laufzeit profitieren.

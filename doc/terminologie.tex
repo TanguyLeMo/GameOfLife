@@ -32,8 +32,46 @@ Ein chunk ist ein Teil des Spielfelds, welcher von einem einzelnen Prozess oder 
 \textbf{Snippet:}\\
 Ein Snippet ist ein Chunk mit jeweils einer zusätzichen Reihe und Spalte um den Chunk. Dies wird benötigt, damit jede Zelle die Berechnet wird alle Nachbarn besitzt.
 
+\textbf{Prozess:}\\
+Ein Prozess ist eine eigentsändige Ausführungseinheit eines Programms mit einem eigenen virtuellen Adressraum und eigenen Systemressourcen.
+Prozesse sind voneinander isorliert und kommunizieren in dieser Arbeit hauptsächlich über explizite Nachrichtenmechanismen wie MPI.
+
 \textbf{Master/ Masterprozess:}\\
 Der Master oder Masterprozess, ist der Prozess, welcher die gesamte Simulation koordiniert, die Arbeit an andere Prozesse verteilt, die Ergebnisse samelt und die Visualisierung steuert.
 
 \textbf{Worker/ Workerprozess:}\\
 Der Worker oder Workerprozess, ist ein Prozess, welcher einen Teil der Arbeit übernimmt, die ihm vom Masterprozess zugewiesen wurde.
+
+\textbf{Thread:}\\
+Ein Thread ist eine leichtgewichtige Ausführungseinheit innerhalb eines Prozesses.
+Mehrere Threads eines Prozesses teilen sich denselben Adressraum und können daher effizient auf gemeinsame Daten zugreifen.
+Threads werden sowohl auf der CPU als auch auf der GPU zur parallelen Berechnung eingesetzt.
+
+\textbf{Kernel (GPU Kontext):}\\
+Ein Kernel ist eine Funktion, welche auf der GPU ausgeführt wird.
+Ein Kernel wird vom Host Code gestartet und parallel von vielen GPU Threads gleichzeitig ausgeführt.
+Jeder Thread führt dabei denselben Kernel Code aus, arbeitet jedoch auf unterschiedlichen Daten.
+
+\textbf{Threads (GPU Kontext)}\\
+Ein GPU thread ist die kleinste Ausführungseinheit auf der GPU.
+Jeder Thread berechnet typischerweise genau ein Datenelement, beispielssweise den Zustand einer einzelnen Zelle im Spielfeld.
+
+\textbf{Block (Thread Block:)}\\
+Ein Block ist eine Gruppe von GPU Threads, die gemeinsam ausgeführt werden.
+Threads innerhalb eines Blocks können synchronisiert werden und teilen sich einen gemeinsamen schnellen SPeicherbereich, den sogenannten Shared Memory.
+Die Blockgröße wir beim Start des Kernels festgelegt.
+
+\textbf{Warps: }\\
+Ein Warp ist eine hardwareseitige Gruppierung von typischer weise 32 Threads innerhalb eines Blocks.
+Alle Threads eines Warps werden gleichzeitig auf derselben Recheneinheit ausgeführt.
+Verzweigungen innerhalb eines Warps können zu sogenannter Warp Divergenz fphren, was die Performance negativ beeinflusst.
+
+\textbf{Occupancy: }\\
+Die Occupancy beschreibt das Verhältnis zwisschen der Anzahl aktiver Warps auf einer GPU REcheneinheit und der maximal möglichen Anzahl an Warps.
+Eine Hohe Occupancy kann ehlfen, Speicherlatenzen zu verstecken, garantiert jedoch nicht automatisch eine hohe Performance.
+Sie wird unter anderem durch die Blockgröße, den Registerverbrauch und den verwendeten Shared memory bestimmt.
+
+\textbf{NVCC}\\
+NVCC ist der CUDA Compiler von Nvidia.
+Er ist dafür verantwortlich, CUda Quellcode zu übersetzen und dabei GPU Code und CPU Code getrennt zu kompilieren.
+Der GPU spezifische Code wird daebi in eine für die Zielarchitektur optimierte Form übersetzt, während der restliche Code vom normalen C++ Compiler verarbeitet wird.
