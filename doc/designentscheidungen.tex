@@ -110,7 +110,6 @@ Wenn es doch blos eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über da
 %TODO:Terminiologie: declare Prozesse und threads
 OpenMP orientiert sich zur Parallelisierung von Berechnungsprozessen. Typischer weiße werden diese auf große For schleifen angewendet.
 Der große Vorteil, den OpenMP im gegenzug zu MPI bietet, sind die erzeugten Threads im Gegenzug zu den Erzeugten Prozessen.
-%TODO Terminiologie:generation
 Die Vorteile gegenüber ganzen Prozessen, ist der gemeinsamer Heapspeicher der untereinander geteilt wird (ergo einfacherer Speicheraustausch), Leichtgewichtigkeit (ergo, schenellerer Kontextwechsel und start/beendigung).
 Das Prinzip und Anwendungsgebiet von Threads an sich eignet sich eben genau für lokale Systeme und somit unseren Use-Case.
 
@@ -157,7 +156,7 @@ Dies führte zu einem kleinen Speedboost ohne hohe Kosten der Entwicklingsanstre
 %TODO DEBUGG LOGGING erläuterung
 %TODO WARPS, Kernel, Blocks erläutern
 %TODO: Heatspotting als auslaufdingsbums
-%TODO: MAPPING REDUCE.... OPERATION ERWàhnen
+%TODO: MAPPING REDUCE.... OPERATION ERWàhnen %TODO(meinung Sebastian): das mache ich in Implementierung MPI oder?
 \subsection{Cuda}
 
 Cuda bietet sich als Framework für typischer Weise die Sprachen C / C++ an. Bei dieser behandelt man die Manipulation der Grafikkarte. Da es sich bei der Grafikkarte um einer ganz neue Architektur handelt kann man bestehendes Wissen aus Rechenarchitekturen und Betriebsysteme nicht ganz so einfach und blind übernehmen.
@@ -169,13 +168,13 @@ Hierführ haben wir eine Hilfsklasse erstellt. Von außen muss man dementspreche
 
 Diskutabel, ist unsere Verwendeung des ausgabe Parameter emph{out}:
 \begin{codeblock}
-void GpuHandler::calculate_snipped(std::vector<unsigned char> &out, 
+void GpuHandler::calculate_snipped(std::vector<unsigned char> &out,
 const std::vector<unsigned char> &board_snipped) const
 \end{codeblock}
 
-Obwohl dies gegen die objekt orientierte Norm und den modernen C++ stils haben wir uns doch dafür entschieden. 
+Obwohl dies gegen die objekt orientierte Norm und den modernen C++ stils haben wir uns doch dafür entschieden.
 Grund dafür ist, die Frequenz mit welcher calculate\_snipped aufgeruffen wird, gepaart mit dem Misstrauen der C++ RVO (Return Value Optimization).
-Das Risiko mit dem Returnvalue, welches innerhalb von der Funktion mit dem Keyboard \emph{return} gekennzeichnet wird, ist ein Deep-copy des Vektors zu kreieren, welches bei großen Instanzen viel Laufzeit kostet (Allokation). 
+Das Risiko mit dem Returnvalue, welches innerhalb von der Funktion mit dem Keyboard \emph{return} gekennzeichnet wird, ist ein Deep-copy des Vektors zu kreieren, welches bei großen Instanzen viel Laufzeit kostet (Allokation).
 
 
 
@@ -194,9 +193,9 @@ Bevor der Kernel aufgerufen und angewendet werden kann müssen Blockgröße und 
     \end{codeblock}
 \end{center}
 
-Wie oben bereits beschrieben hängen beide Abhängigkeiten (Threadanzahl und Block-Größe) so voneinander ab, dass beide miteinander Multipliziert die Anzahl Threads angegeben sollen. 
-Wir haben uns dazu entschieden, für jeden Zellzuständ den wir auf dem Board haben ein eigenen Thread kreieren, damit parralel für jeden bestimmbar ist. 
-Da man über die Anzahl der Threads mehr Manipulationsmöglichkeiten auf die Grafikkarte hat, haben wir uns dazu entschieden die Anzahl Blocks davon abhängig zu machen. 
+Wie oben bereits beschrieben hängen beide Abhängigkeiten (Threadanzahl und Block-Größe) so voneinander ab, dass beide miteinander Multipliziert die Anzahl Threads angegeben sollen.
+Wir haben uns dazu entschieden, für jeden Zellzuständ den wir auf dem Board haben ein eigenen Thread kreieren, damit parralel für jeden bestimmbar ist.
+Da man über die Anzahl der Threads mehr Manipulationsmöglichkeiten auf die Grafikkarte hat, haben wir uns dazu entschieden die Anzahl Blocks davon abhängig zu machen.
 Wir haben uns für eine Blockgröße von 16x16 entschieden
 Nun Warum 16x16?
 Laut der Cuda Best practices Guide sollte man sich versichen, dass die Blockgröße ein vielfaches von 32 ist. Dies dient der Optimalen ausnutzung der Warps. \cite[Section~10.3, Thread and Block Heuristics]{cuda_best_practices}
@@ -248,19 +247,19 @@ __global__ void kernel(const unsigned char *board_snipped, uint32_t const cols, 
 }
     \end{codeblock}
 \end{center}
-Beim Inhalt der Kernels war alles der großteil relativ unkompliziert und problemlos umsetzbar. 
+Beim Inhalt der Kernels war alles der großteil relativ unkompliziert und problemlos umsetzbar.
 Nach dem bestimmen der Zelle für jeden Einzelnen Thread welches durch den BlockIdx, BlockDim und Threadindex bestimmt, wird die klassische GameOfLife Logik angewendet (nach dem Prüfen des sein, einer Randzelle)
 Ein erwähnenswertes Detail welches wir als nette Optimierung empfunden haben, ist das \emph{\#pragma unroll} an beidem vorschleifen. Dieses "rollt", wie der Name bereits beschreibt, die Vorschleife aus.
 Dies ist eine elegante Implementierung von der Seite des Nvidia compilers. Der Start und Endwert der Schleife \emph{for (int nr = r - 1; nr <= r + 1; ++nr)} lässt sich mathematisch beschreiben mit:
 \[
 nr_{\text{start}} = r - 1 \\
 \]
-und 
+und
 \[
 nr_{\text{end}} = r + 1
 \]
 
-Für eine ganzzahlige For-Schleife mit Schrittweise 1 ergibt sich die Anzhal der Iterationen allgemein zu 
+Für eine ganzzahlige For-Schleife mit Schrittweise 1 ergibt sich die Anzhal der Iterationen allgemein zu
 \[
 N = nr_{\text{end}} - nr_{\text{start}} + 1
 \]
@@ -271,11 +270,11 @@ Eingesetzt ergibt sich dann:
 N = (r + 1) - (r - 1) + 1
 \]
 
-Welches ausmultipliziert und ausgerechnet zu 
+Welches ausmultipliziert und ausgerechnet zu
 
 \[
 N = 3
-\] 
+\]
 führt.
 
 %TODO NVCC in die Terminololologiedingsibumsi reintun
@@ -288,4 +287,3 @@ Innerhalb der zweiten For-Schleife haben wir allerdings ein If-Branch, der sich 
 
 
 \subsection{Optimierungen}
-

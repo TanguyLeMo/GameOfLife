@@ -170,7 +170,6 @@ wobei $f$ der Anteil des nicht-parallelisierbaren Codes und $n$ die Anzahl der P
 In der vorliegenden Implementierung dominiert die parallele Berechnung der Generationen, während der Anteil des sequenziellen Overheads (Initialisierung, Ein-/Ausgabe) gering ist, was zu relativ guten Speedup-Werten führt.
 Der individuelle Speedup für jedes System ist in \cref{fig:Speedup_Alle_Systeme} dargestellt.
 Der Speedup wurde zum einen zwischen der seriellen und OpenMP/MPI Implementierung, zum anderen zwischen der OpenMP/MPI und der CUDA Implementierung berechnet.
-%TODO: Amdahls Law(Theoretisch maximalen Speedup) in grafik einfügen
 \begin{figure}
     \centering
     \begin{subfigure}[b]{0.48\textwidth}
