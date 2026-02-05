@@ -16,7 +16,7 @@ Wichtig bei der Installation ist zu beachten, dass man Desktop development with 
 Ausschlaggebend für die installation wird Cmake sein, welches zum orchestrieren des build-chain verwendet wird.
 \begin{figure}[H]
     \centering
-    %TODO(meinung Sebastian): Bild einfügen
+    %TODO(meinung Sebastian): Bild einfügen: Tagnuy
     \includegraphics[width=0.7\textwidth]{example-image-a}
     %\caption{MSVC_installer}
     \label{fig:MSVC_installer.png}
@@ -43,15 +43,13 @@ Die Terminal session wird über
 \begin{codeblock}
 cmd /k "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" -arch=x64
 \end{codeblock}
-%TODO(meinung Sebastian): Klammer weglassen?
-geladen. (Zu beachten, ist dass der Pfad zur VsDevCmd in einem anderen Pfad / directory sich befinden könnte. Beim hier aufgeführten Pfad handelt es sich um den standard der bei der regulären Installation ausgesucht wird)
+geladen. Zu beachten, ist dass der Pfad zur VsDevCmd in einem anderen Pfad / directory sich befinden könnte. Beim hier aufgeführten Pfad handelt es sich um den standard der bei der regulären Installation ausgesucht wird
 
 dadurch sollten alle nötigen Paths geladen, tools griffsbereit und das Projekt bereit zum bauen sein. Zu beachten ist nur der Pfad der zum builden:
 \begin{codeblock}
     cmake.exe --build C:\repos\Game-Of-Life\GameOfLife\cmake-build-release-visual-studio --target GameOfLife -j 14
 \end{codeblock}
-%TODO(meinung Sebastian): 2 ist jetzt möglich oder?
-Folglich ausgeführt muss die erstelle Executable mithilfe von MPI ausgeführt werden. Dabei muss der Übergabeparameter eine zweier Potenz sein, da die Logik des Programms darauf aufbaut. Sprich 1, 4, 8, 16 (außer die 2, weil sich das nicht mit dem Aspect ratio von Full-HD sich verträgt.):
+Folglich ausgeführt muss die erstelle Executable mithilfe von MPI ausgeführt werden. Dabei muss der Übergabeparameter eine zweier Potenz sein, da die Logik des Programms darauf aufbaut. Sprich 1, 2, 4, 8, 16:
 \begin{codeblock}
     mpiexec.exe -n 4 C:\repos\Game-Of-Life\GameOfLife\cmake-build-release-visual-studio\GameOfLife.exe
 \end{codeblock}

@@ -110,6 +110,7 @@ Wenn es doch bloß eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über d
 
 \subsection{OpenMP}
 %TODO: Profiler erwähnen bei nachschau
+%TODO: lowest priority: async gpu
 %TODO:Terminiologie: declare Prozesse und threads
 OpenMP orientiert sich zur Parallelisierung von Berechnungsprozessen. Typischer weiße werden diese auf große For schleifen angewendet.
 Der große Vorteil, den OpenMP im gegenzug zu MPI bietet, sind die erzeugten Threads im Gegenzug zu den Erzeugten Prozessen.
@@ -155,11 +156,11 @@ Weiterführend ergab sich der Einsatz von OpenMP beim initialisieren des Spielfe
 Dies führte zu einem kleinen Speedboost ohne hohe Kosten der Entwicklingsanstrengungen.
 
 
-%TODO Zeitmessungen erläuterung
-%TODO DEBUGG LOGGING erläuterung
-%TODO WARPS, Kernel, Blocks erläutern
+%TODO Zeitmessungen erläuterung: Sebastian
+%TODO DEBUGG LOGGING erläuterung: Sebastian
+%TODO Terminologie WARPS, Kernel, Blocks erläutern
 %TODO: Heatspotting als auslaufdingsbums
-%TODO: MAPPING REDUCE.... OPERATION ERWàhnen %TODO(meinung Sebastian): das mache ich in Implementierung MPI oder?
+%TODO: MAPPING REDUCE.... OPERATION ERWàhnen %TODO(meinung Sebastian): das mache ich in Implementierung MPI oder? Vorlesung 9
 \subsection{Cuda}
 
 Cuda bietet sich als Framework für typischer Weise die Sprachen C / C++ an. Bei dieser behandelt man die Manipulation der Grafikkarte. Da es sich bei der Grafikkarte um einer ganz neue Architektur handelt kann man bestehendes Wissen aus Rechenarchitekturen und Betriebsysteme nicht ganz so einfach und blind übernehmen.
@@ -178,11 +179,10 @@ const std::vector<unsigned char> &board_snipped) const
 Obwohl dies gegen die objekt orientierte Norm und den modernen C++ stils haben wir uns doch dafür entschieden.
 Grund dafür ist, die Frequenz mit welcher calculate\_snipped aufgeruffen wird, gepaart mit dem Misstrauen der C++ RVO (Return Value Optimization).
 Das Risiko mit dem Returnvalue, welches innerhalb von der Funktion mit dem Keyboard \emph{return} gekennzeichnet wird, ist ein Deep-copy des Vektors zu kreieren, welches bei großen Instanzen viel Laufzeit kostet (Allokation).
-
-
-
+Um Performance sicher gewährleisten zu können, haben wir uns deswegen gegen \emph{return} entschieden und der Function calculate\_snipped ein out paramter mitzugeben.
 
 \subsubsection{RAII für GPU Recoursen}
+Beim RAII (Resource Acquisition Is Initialization) bezeichnet eine verbreitete Programmiertechnik zur Verwaltung von Ressourcen
 
 
 \subsubsection{Kernel-Parameter}
@@ -204,9 +204,8 @@ Nun Warum 16x16?
 Laut der Cuda Best practices Guide sollte man sich versichen, dass die Blockgröße ein vielfaches von 32 ist. Dies dient der Optimalen ausnutzung der Warps. \cite[Section~10.3, Thread and Block Heuristics]{cuda_best_practices}
 
 Bei der auswahl von 16x16 hatte man sich aus der Sicherheit und der Demuht unseres Unwissens an empfehlungen von der Seite von Nvidia gehalten. \cite{cuda_c_programming_Guide}
-%TODO: MPI misserfolg
-%TODO: Blocksize x y als möglicher Aussicht schreiben
-%TODO mapping operationen
+%TODO: MPI misserfolg: Tanguy
+%TODO: Blocksize x y als möglicher Aussicht schreiben: tanguy
 
 \subsubsection{Kernel Inhalt}
 
@@ -279,10 +278,10 @@ Welches ausmultipliziert und ausgerechnet zu
 N = 3
 \]
 führt.
-%TODO(meinung Sebastian): das ist mal viel Heiße Luft um nichts
+%TODO(meinung Sebastian): das ist mal viel Heiße Luft um nichts FICK DICH
 
-%TODO NVCC in die Terminololologiedingsibumsi reintun
-%TODO MPI misserfolg schreiben
+%TODO NVCC in die Terminololologiedingsibumsi reintun: Tanguy
+
 
 Diese Auflösung gibt dem NVCC dann die möglichkeit zu wissen wie oft die For-Schleife Iteriert schreibt diese aus.
 Der riesen Vorteil, der dadurch geboten wird, ist eine Verbesserung der Parralelisierung.
