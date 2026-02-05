@@ -5,3 +5,7 @@
 *.aux
 *.toc
 *.synctex.gz
+*.run.xml
+*.bbl
+*.bcf
+*.blg

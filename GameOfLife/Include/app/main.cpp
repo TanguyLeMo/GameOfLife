@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 #include <mpi.h>
 #include <array>
+#define NO_BENCHMARK
 
 [[noreturn]] int main(int argc, char **argv)
 {
