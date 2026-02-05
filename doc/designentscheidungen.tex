@@ -205,7 +205,7 @@ gpu_board_snipped(nullptr),               gpu_out(nullptr)
 }
 \end{codeblock}
 Dies ist Sinnvoll, da wir durch CudaMalloc und cudaFree Risiken von Speicherleaks haben (wie bei der klassischen handhabung mit Malloc / free). 
-Dank des CPP, können wir nun elegant bei Entweichen des scopes uns auf den automatisierten aufgerufenen Kontruktor verlassen und darüber keine Gedanken mehr machen müssen.
+Dank des CPP, können wir nun elegant bei Entweichen des scopes (der GpuHandler instanz) uns auf den automatisierten aufgerufenen Kontruktor verlassen und darüber keine Gedanken mehr machen müssen.
 
 %TODO: callCuda erwähnen, wrapper für sichere nutzung von Cudafunktionien mit Fehlerbehandlung.
 
@@ -225,7 +225,7 @@ Wie oben bereits beschrieben hängen beide Abhängigkeiten (Threadanzahl und Blo
 Wir haben uns dazu entschieden, für jeden Zellzuständ den wir auf dem Board haben ein eigenen Thread kreieren, damit parralel für jeden bestimmbar ist.
 Da man über die Anzahl der Threads mehr Manipulationsmöglichkeiten auf die Grafikkarte hat, haben wir uns dazu entschieden die Anzahl Blocks davon abhängig zu machen.
 Wir haben uns für eine Blockgröße von 16x16 entschieden.
-Nun Warum 16x16?
+Nun Warum 16x16? \\
 Laut der Cuda Best practices Guide sollte man sich versichen, dass die Blockgröße ein vielfaches von 32 ist. Dies dient der Optimalen ausnutzung der Warps. \cite[Section~10.3, Thread and Block Heuristics]{cuda_best_practices}
 
 Bei der auswahl von 16x16 hatte man sich aus der Sicherheit und der Demuht unseres Unwissens an empfehlungen von der Seite von Nvidia gehalten. \cite{cuda_c_programming_Guide}
@@ -303,7 +303,7 @@ Welches ausmultipliziert und ausgerechnet zu
 N = 3
 \]
 führt.
-%TODO(meinung Sebastian): das ist mal viel Heiße Luft um nichts FICK DICH
+%TODO(meinung Sebastian): das ist mal viel Heiße Luft um nichts;FICK DICH
 
 %TODO NVCC in die Terminololologiedingsibumsi reintun: Tanguy
 
@@ -315,3 +315,21 @@ Innerhalb der zweiten For-Schleife haben wir allerdings ein If-Branch, der sich 
 
 
 \subsection{Optimierungen}
+
+Zu end der implementiert aller Technologien waren wir nun auf der suche nach Optimierungsmöglichkeiten unseres Programms.
+
+\subsubsection{persistent Memory}
+
+Hierbei haben wir uns angeschaut wie die Speicherreservierung ausschaut. 
+An diesem Zustand ist uns aufgefallen, dass wir nach jeder Generation unseren Speicher welches den aktuellen Zustand des Boards speichern, sehr viele, teure Operationen ausführen.
+
+Nun musste zu jeder Generation, zum zwischenspeichern des neuen Bretts, ein neues, gleichgroßes Array Allokiert und folgich kopiert werden. Da die hohe Frequenz, der Crux unserer Optimierung ist, führen wir genau so oft das Allokieren aus.
+Wurde Mühe Investiert den aktuellen Stand zu Optimieren.  \\
+Dabei haben wir uns entschieden, die Pointer und Speicherbereich am Anfang, bei Initialization des Spielfeldes zu reservieren. 
+Da das reservieren 
+
+%TODO ifnot already done: board in terminologie
+
+
+
+
