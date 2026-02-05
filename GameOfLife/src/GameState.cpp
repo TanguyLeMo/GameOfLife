@@ -16,14 +16,13 @@
 #include <mpi.h>
 
 GameState::GameState(
-  const uint32_t rows,        const uint32_t cols,       const uint32_t num_proc_h,
-  const uint32_t num_proc_w,  const uint32_t pixel_size, const uint32_t refresh_rate,
-  const uint32_t aliveProb,   const bool circular,             Render &render)
-    :
-  rows(rows),           cols(cols),     num_proc_h(num_proc_h),                 num_proc_w(num_proc_w),
-  chunk_height(0),      chunk_width(0), snip_rows(0),                           snip_cols(0),
-  gpu_handler(nullptr), render(render), circular(circular),                     generation(0),
-  time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size),  refresh_rate(refresh_rate)
+    const uint32_t rows, const uint32_t cols, const uint32_t num_proc_h,
+    const uint32_t num_proc_w, const uint32_t pixel_size, const uint32_t refresh_rate,
+    const uint32_t aliveProb, const bool circular, Render &render)
+    : rows(rows), cols(cols), num_proc_h(num_proc_h), num_proc_w(num_proc_w),
+      chunk_height(0), chunk_width(0), snip_rows(0), snip_cols(0),
+      gpu_handler(nullptr), render(render), circular(circular), generation(0),
+      time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()), pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
 #ifdef DEBUG
   std::cout << "----------------------------------------" << std::endl;
@@ -47,12 +46,11 @@ GameState::GameState(
 }
 
 GameState::GameState(
-  const uint32_t num_proc_h,    const uint32_t num_proc_w,  const uint32_t pixel_size,
-  const uint32_t refresh_rate,  const bool circular,              Render &render, std::fstream &in)
-  :
-  rows(0),      cols(0),      num_proc_h(num_proc_h),   num_proc_w(num_proc_w), render(render),
-  circular(circular),         generation(0),            time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()),
-  pixel_size(pixel_size), refresh_rate(refresh_rate)
+    const uint32_t num_proc_h, const uint32_t num_proc_w, const uint32_t pixel_size,
+    const uint32_t refresh_rate, const bool circular, Render &render, std::fstream &in)
+    : rows(0), cols(0), num_proc_h(num_proc_h), num_proc_w(num_proc_w), render(render),
+      circular(circular), generation(0), time_delta(std::vector<TIME_DELTA_DURATION_TYPE>()),
+      pixel_size(pixel_size), refresh_rate(refresh_rate)
 {
 #ifdef DEBUG
   std::cout << "----------------------------------------" << std::endl;
@@ -79,7 +77,6 @@ GameState::GameState(
 
   gpu_handler = std::make_unique<GpuHandler>(snip_rows, snip_cols);
   board_snipped.resize(snip_rows * snip_cols);
-
 }
 
 void GameState::next_generation()
@@ -142,10 +139,10 @@ inline void GameState::mpi_next_generation()
       const int32_t end_col = start_col + snip_cols; // exclusive
 
       create_board_snipped(start_row, end_row, start_col, end_col);
-      //calculating own current snipped
+      // calculating own current snipped
       if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
       {
-         gpu_handler->calculate_snipped(this->new_board_snipped, board_snipped);
+        gpu_handler->calculate_snipped(this->new_board_snipped, board_snipped);
         // Use memcpy for each row instead of element-by-element
         const int32_t global_start_row = proc_h * chunk_height;
         const int32_t global_start_col = proc_w * chunk_width;
@@ -154,7 +151,7 @@ inline void GameState::mpi_next_generation()
           const auto destination = &other_board[global_start_row + r][global_start_col];
           const auto source = &new_board_snipped[r * chunk_width];
           const auto size = chunk_width * sizeof(unsigned char);
-          memcpy(destination,source,size);
+          memcpy(destination, source, size);
         }
       }
       else
@@ -163,10 +160,10 @@ inline void GameState::mpi_next_generation()
         MPI_Request req_dim, req_data;
         if (generation == 0)
         {
-        const uint32_t dim[2] = {snip_rows, snip_cols};
-        const auto dim_send_context = std::format("MPI_Isend: send chunk dimensions {}x{} to rank {}", snip_rows, snip_cols, dest_rank);
-        callMPI(MPI_Isend(dim, 2, MPI_UINT32_T, dest_rank, 0, MPI_COMM_WORLD, &req_dim), dim_send_context);
-        send_requests.push_back(req_dim);
+          const uint32_t dim[2] = {snip_rows, snip_cols};
+          const auto dim_send_context = std::format("MPI_Isend: send chunk dimensions {}x{} to rank {}", snip_rows, snip_cols, dest_rank);
+          callMPI(MPI_Isend(dim, 2, MPI_UINT32_T, dest_rank, 0, MPI_COMM_WORLD, &req_dim), dim_send_context);
+          send_requests.push_back(req_dim);
         }
         const auto chunk_send_context = std::format("MPI_Isend: send board slice to rank {} ({}x{})", dest_rank, snip_rows, snip_cols);
         callMPI(MPI_Isend(board_snipped.data(), snip_rows * snip_cols, MPI_UNSIGNED_CHAR, dest_rank, 0, MPI_COMM_WORLD, &req_data), chunk_send_context);
@@ -274,7 +271,7 @@ void GameState::print_board() const
     std::cout << std::endl;
   }
 }
-//passing over function pointer to renderer which calls next_generation (and I guess render_board) in a loop
+// passing over function pointer to renderer which calls next_generation (and I guess render_board) in a loop
 void GameState::register_at_renderer()
 {
   this->render.myregister(
@@ -288,7 +285,7 @@ void GameState::register_at_renderer()
       { this->next_generation(); });
 }
 
-void GameState::render_board(const int32_t pos_h, const int32_t pos_w, const int32_t show_h,const int32_t show_w) const
+void GameState::render_board(const int32_t pos_h, const int32_t pos_w, const int32_t show_h, const int32_t show_w) const
 {
 #ifdef DEBUG
   std::cout << "Rendering board: " << std::endl;
@@ -351,8 +348,8 @@ void GameState::initialize_board(const uint32_t alive_prob)
   board.resize(rows, std::vector<unsigned char>(cols, 0));
   other_board.resize(rows, std::vector<unsigned char>(cols, 0));
 
-  this->new_board_snipped.resize(rows*cols);
-#ifdef LARGE_SPACESHIP
+  this->new_board_snipped.resize(rows * cols);
+#ifdef LARGE_SPACE_SHIP
   produce_large_spaceship();
 #else
   // Create one RNG per thread, not per cell!
@@ -397,16 +394,16 @@ void GameState::produce_large_spaceship(const uint32_t pos_h, const uint32_t pos
   board[pos_h][pos_w + 2] = 1;
   board[pos_h][pos_w + 3] = 1;
   board[pos_h - 1][pos_w] = 1;
-  board[pos_h - 1][pos_w + 5] = 1;
-  board[pos_h - 2][pos_w + 6] = 1;
-  board[pos_h - 3][pos_w + 1] = 1;
-  board[pos_h - 3][pos_w + 6] = 1;
+  board[pos_h - 3][pos_w] = 1;
+  board[pos_h - 4][pos_w + 1] = 1;
   board[pos_h - 4][pos_w + 2] = 1;
   board[pos_h - 4][pos_w + 3] = 1;
   board[pos_h - 4][pos_w + 4] = 1;
   board[pos_h - 4][pos_w + 5] = 1;
   board[pos_h - 4][pos_w + 6] = 1;
-  board[pos_h - 4][pos_w + 2] = 1;
+  board[pos_h - 3][pos_w + 6] = 1;
+  board[pos_h - 2][pos_w + 6] = 1;
+  board[pos_h - 1][pos_w + 5] = 1;
 }
 
 void GameState::test_modus(std::string name)
@@ -438,7 +435,7 @@ void GameState::test_modus(std::string name)
 /// @param filename realtive paht and name of the file
 /// @param height dimension height
 /// @param width dimension width
-void GameState::save_frame(const std::string &filename, const int32_t height,const int32_t width)
+void GameState::save_frame(const std::string &filename, const int32_t height, const int32_t width)
 {
   const std::size_t w = static_cast<std::size_t>(width);
   const std::size_t h = static_cast<std::size_t>(height);
