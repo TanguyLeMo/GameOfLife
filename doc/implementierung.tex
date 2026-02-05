@@ -77,7 +77,7 @@ Außerdem erhält die Funktion einen Zeiger auf den Allozierten Speicherbereich,
 In dieser Funktion, muss darauf geachtet werden, dass die Indizes korrekt berechnet werden.
 Wenn das Snipped am Rand des Spielfelds liegt, müssen die Zellen der gegenüberliegenden Ränder kopiert werden, um das zirkuläre Feld zu gewährleisten.
 Die Umwandlung der Indizes des erweiterten Boards in die Indizes des originalen Boards erfolgt durch diese Formel: $(c \% cols + cols) \% cols$.
-Das zweifache Modulo stellt sicher, dass negative Indizes korrekt umgewandelt werden.\\\\
+Das zweifache Modulo stellt sicher, dass negative Indizes korrekt umgewandelt werden.
 
 Nachdem das Snipped erstellt wurde, kann die Berechnung der nächsten Generation für diesen Chunk durchgeführt werden.
 Hierfür wird die Funktion calculate\_board\_snipped verwendet.
@@ -105,7 +105,7 @@ kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, cols, gpu_out, inner_c
 \end{center}
 
 Der Kernel berechnet den neuen Zustand jeder Zelle im Snipped basierend auf den Regeln des Game of Life.
-Nachdem der Kernel die Berechnung abgeschlossen hat, werden die Daten des neuen Snippeds zurück in den CPU Speicher kopiert.\\\\
+Nachdem der Kernel die Berechnung abgeschlossen hat, werden die Daten des neuen Snippeds zurück in den CPU Speicher kopiert.
 
 Nachdem die Berechnung der nächsten Generation abgeschlossen ist, wird der gesamte neue Zustand des Felds in das Hauptboard übernommen.
 
