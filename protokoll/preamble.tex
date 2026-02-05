@@ -29,7 +29,8 @@
 \usepackage[table]{xcolor}
 \usepackage{adjustbox}
 \usepackage{multirow}
-
+\usepackage{pdfpages}
+\usepackage{acronym}
 
 \usepackage{tikz-timing}[2014/10/29]
 \usetikztiminglibrary[rising arrows]{clockarrows}
@@ -47,18 +48,19 @@
 % =============================================================
 \usepackage{fancyvrb} % bessere verbatim-Umgebung
 \usepackage{listings}
+
 \lstdefinestyle{htwgcode}{
     basicstyle=\listingfont\fontsize{9pt}{10pt}\selectfont,
     xleftmargin=0.5cm,
-    xrightmargin=0.5cm,
-    frame=single,
-    framesep=3pt,
+    % xrightmargin=0.5cm,
+    % frame=single,
+    % framesep=3pt,
     rulecolor=\color{black},
     breaklines=true,
     columns=fullflexible,
     showstringspaces=false,
     keywordstyle=\listingfont\bfseries,
-    morekeywords={Void,void,while,for,int,char,return,if,else,switch,case,break,continue,static,const,volatile,\#define,LOCAL,UChar},
+    morekeywords={Void,void,while,for,Int,char,return,if,else,switch,case,break,continue,static,const,volatile,\#define,LOCAL,UChar},
     language=C
 }
 \lstnewenvironment{codeblock}[1][]%
@@ -71,7 +73,16 @@
 \usepackage{setspace}
 \setstretch{1.25}           % entspricht 15 pt Zeilenabstand
 \setlength{\parindent}{0pt} % kein Einzug am Absatzanfang
-\setlength{\parskip}{\baselineskip} % eine Leerzeile zwischen Absätzen
+\setlength{\parskip}{0pt} % eine Leerzeile zwischen Absätzen
+
+% Abstand vor und nach Abbildungen/Tabellen:ZweiZeilen (2 x Zeilenhöhe)
+% Diese Längen steuern den vertikalen Abstand um Floats (Bilder/Tabellen).
+\setlength{\intextsep}{2\baselineskip}    % Abstand oben und unten bei "in-text" floats
+\setlength{\textfloatsep}{2\baselineskip} % Abstand zwischen Text und Fließobjekten (top/bottom)
+\setlength{\floatsep}{2\baselineskip}    % Abstand zwischenZweiFloats
+
+% \newcommand{\tablefont}{\listingfont}
+% \AtBeginEnvironment{tabular}{\tablefont}
 
 % ----------------------------------------------------------------------
 %   Kopf- und Fußzeilen
@@ -88,13 +99,22 @@
 %   Hyperlinks und Referenzen
 % ----------------------------------------------------------------------
 \usepackage{amsmath}
-\usepackage[hidelinks]{hyperref}
+
+\definecolor{myblue}{RGB}{0,70,170}
+\usepackage[
+    colorlinks=true,
+    linkcolor=myblue,
+    urlcolor=myblue,
+    citecolor=myblue
+]{hyperref}
+
 \usepackage[ngerman]{cleveref}
 
 % ----------------------------------------------------------------------
 %   Weitere nützliche Pakete
 % ----------------------------------------------------------------------
 \usepackage{graphicx}  % für Abbildungen
+\usepackage{subcaption} % für Subfigures (Unterfiguren)
 \usepackage{placeins}  % FloatBarrier für Bild-/Tabellen-Positionierung
 \usepackage{siunitx}   % Einheiten, z.B. \SI{3.5}{\meter}
 % \usepackage{physics}   % physikalische Notationen
@@ -117,6 +137,8 @@
     singlelinecheck=false     % auch einzeilige captions linksbündig
 }
 
+
+
 % ----------------------------------------------------------------------
 %   Definition der Überschriftformate (Arial fett, Abstände nach Vorgabe)
 % ----------------------------------------------------------------------
@@ -131,10 +153,22 @@
 \titleformat{\subsection}
   {\bfseries\sffamily\fontsize{14pt}{16pt}\selectfont}
   {\thesubsection}{1em}{}
-\titlespacing*{\subsection}{0pt}{0.5\baselineskip}{0pt}
+\titlespacing*{\subsection}{0pt}{29pt}{15pt}
 
 % Überschrift 3. Ordnung
 \titleformat{\subsubsection}
   {\bfseries\sffamily\fontsize{12pt}{14pt}\selectfont}
   {\thesubsubsection}{1em}{}
-\titlespacing*{\subsubsection}{0pt}{0.5\baselineskip}{0pt}
+\titlespacing*{\subsubsection}{0pt}{29pt}{15pt}
+
+
+%du keine Ahnung was ich da mach :)
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{refs.bib}
+
+\usepackage{booktabs}
+\usepackage{pgfplotstable}
+\pgfplotstableset{col sep=comma}

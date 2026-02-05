@@ -4,11 +4,11 @@
 % ----------------------------------------------------------------------
 %   Titel und Metadaten
 % ----------------------------------------------------------------------
-\title{protokoll Game of Life}
-\author{Arthur Zeidler, Hannes GuteFrage?, Sebastian Behr, Tanguy Le Morzadec}
+\title{Game of Life}
+\author{Arthur Zeidler\\Hannes Bummele\\Sebastian Behr\\Tanguy Le Morzadec}
 \date{\today}
 
-\documentclass[12pt,a4paper]{article} % Schriftgröße 12pt, Papierformat A4
+\documentclass[12pt,a4paper]{paper} % Schriftgröße 12pt, Papierformat A4
 
 \input{preamble}
 \begin{document}
@@ -31,10 +31,18 @@
 % ----------------------------------------------------------------------
 \pagenumbering{arabic}
 
-\input{einführung}
+\include{einführung}
 
-\input{hauptteil}
+\include{terminologie}
 
-\input{schluss}
+\include{instalationsanleitung}
+
+\include{implementierung}
+
+\include{designentscheidungen} %Tanguy, Alle
+
+\include{evaluation} % ALLE
+
+\include{schluss}
 
 \end{document}

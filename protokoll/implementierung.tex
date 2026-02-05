@@ -1,0 +1,233 @@
+
+\section{Implementierung}
+Die finale Version der Implementierung besitzt Abschnitte welche mit Hilfe von OpenMP parallelisiert wurden, Abschnitte welche mithilfe von MPI auf verschiedene Rechner verteilt werden können und nutzt CUDA um die Berechnung der nächsten Generation auf der GPU durchzuführen.
+Nachdem das Programm gestartet wurde, wird das Board initialisiert.
+Hierbei wird das Board entweder mit Large\_Space\_Ship Anordnungen gefüllt oder zufällig mit lebendigen und toten Zellen.
+Um die Generierung des zufälligen Boards zu beschleunigen, wird dieser Vorgang mit Hilfe von OpenMP parallelisiert.
+Es werden so viele Threads erstellt wie der Rechner logische Kerne besitzt.
+Da das Füllen des Boards mit zufälligen Werten komplizierter ist, als einfache Berechnungen, ist es sinnvoller dies mit Threads zu parallelisieren anstatt die GPU zu verwenden.
+Wenn die Visualisierung aktiviert ist, wird ein Fenster geöffnet in welchem das Spielfeld dargestellt wird.
+Außerdem, wird der Rendering Library eine Funktion übergenen, welche in regelmäßigen abständen aufgerufen wird um die nächste Generation zu berechnen und das Spielfeld neu zu zeichnen.
+Falls die Visualisierung deaktiviert ist, wird die Simulation in einer Schleife ausgeführt.
+Die Berechnung der nächsten Generation erfolgt in mehreren Schritten.
+Die Berechnung einer Zelle hängt von ihrem aktuellen Zustand und dem Zustand ihrer Nachbarn ab.
+Dadurch ist es nicht möglich eine Zelle nach dem anderen zu berechnen ohne dass sich die Berechnungen gegenseitig beeinflussen.
+Um dieses Problem zu lösen, wird die neue Generation in einem separaten Board gespeichert und nach der Berechnung mit dem aktuellen Board ausgetauscht.
+Bei der Berechnung wird unterschieden, ob das Programm mit einem Prozess gestartet wurde oder ob eine Parallelisierung mit MPI verwendet wird.
+Um, trotz der Differenzierung, den Code übersichtlich zu halten, wurden die gemeinsamen Teile der Berechnung in Funktionen ausgelagert.
+%TODO vom Tanguy: Hinzufügen von dem Random device mit thread number als seed bei omp
+\subsection{Berechnung der nächsten Generation}
+Jede Zelle, benötigt alle Nachbarn um ihren neuen Zustand zu berechnen.
+Wenn ein Feld mit der Größe height x width berechnet werden soll, muss das Board welches die aktuelle Generation enthält, um eine Zelle in jede rihctung größer sein, als das zu berechnende Feld.
+Das bedeutet, dass das Board die Größe (height+2) x (width+2) besitzen muss (\cref{fig:Visualisierung der Boardgröße}).
+Um dieses zu erstellen, wird die Funktion create\_board\_snipped verwendet.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{bilder/dim_switch.png}
+    \caption{Visualisierung der Boardgröße}
+    \label{fig:Visualisierung der Boardgröße}
+\end{figure}
+
+\subsubsection{create\_board\_snipped}\label{section:create_board_snipped}
+Die Funktion create\_board\_snipped ist dafür zuständig, ein Snipped des Spielfelds zu erstellen.
+Die Funktion erhält, als Parameter, die Start- und Endindizes der Zeilen und Spalten, welche der Chunk abdecken soll.
+Diese Indizes beziehen sich auf das Feld mit dem erweiterten Rand.
+Außerdem erhält die Funktion einen Zeiger auf den Allozierten Speicherbereich, in welchem das Snipped gespeichert werden soll.
+In dieser Funktion, muss darauf geachtet werden, dass die Indizes korrekt berechnet werden.
+Wenn das Snipped am Rand des Spielfelds liegt, müssen die Zellen der gegenüberliegenden Ränder kopiert werden, um das zirkuläre Feld zu gewährleisten.
+Die Umwandlung der Indizes des erweiterten Boards in die Indizes des originalen Boards erfolgt durch diese Formel: $(c \% cols + cols) \% cols$.
+Das zweifache Modulo stellt sicher, dass negative Indizes korrekt umgewandelt werden.\\\\
+
+Nachdem das Snipped erstellt wurde, kann die Berechnung der nächsten Generation für diesen Chunk durchgeführt werden.
+Hierfür wird die Funktion calculate\_board\_snipped verwendet.
+
+\subsubsection{calculate\_board\_snipped}\label{section:calculate_board_snipped} % Tanguy
+Die Calculate\_board\_snipped Funktion, ist nur ein wrapper um die eigentliche Berechnung der nächsten Generation durchzuführen.
+Die tatsächliche Berechnung der nächsten Generation wird nicht von der CPU durchgeführt, sondern von der GPU mithilfe von CUDA.
+Damit die GPU die Berechnung durchführen kann, müssen die Daten zunächst in den GPU Speicher kopiert werden.
+Die calculate\_board\_snipped Funktion Alloziert zunächst den benötigten Speicher auf der GPU.
+Einen Bereich, der Platz für die Dimension (height + 2) x (width + 2) hat, für das aktuelle Snipped und einen Bereich, der Platz für die Dimension height x width hat, für das Snipped der nächsten Generation.
+Anschließend werden die Daten des aktuellen Snippeds in den GPU Speicher kopiert.
+Danach wird bestimmt, wie viele Blöcke und Threads pro Block benötigt werden, um das gesamte Snipped zu berechnen.
+Hierbei wird eine Blockgröße von 16 x 16 Threads verwendet.
+Die Anzahl der benötigten Blöcke wird aus der Größe des Snippeds und der Blockgröße berechnet(\ref{code:starten_des_cuda_kernels}).
+Anschließend wird der CUDA Kernel gestartet.
+\begin{center}
+  \begin{codeblock}
+dim3 threadsPerBlock(16, 16);
+dim3 numBlocks((inner_cols + threadsPerBlock.x - 1) / threadsPerBlock.x,
+                (inner_rows + threadsPerBlock.y - 1) / threadsPerBlock.y);
+
+kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, cols, gpu_out, inner_cols, inner_rows);
+  \end{codeblock}
+  \captionof{listing}{Starten des CUDA Kernels}\label{code:starten_des_cuda_kernels}
+\end{center}
+
+Der Kernel berechnet den neuen Zustand jeder Zelle im Snipped basierend auf den Regeln des Game of Life.
+Nachdem der Kernel die Berechnung abgeschlossen hat, werden die Daten des neuen Snippeds zurück in den CPU Speicher kopiert.\\\\
+
+Nachdem die Berechnung der nächsten Generation abgeschlossen ist, wird der gesamte neue Zustand des Felds in das Hauptboard übernommen.
+
+\subsection{Ein Prozess}
+
+Wird das Programm mit nur einem MPI-Prozess gestartet, erfolgt die vollständige Berechnung der nächsten Generation innerhalb dieses Prozesses. In diesem Ausführungsmodus findet keine Kommunikation über MPI statt. Der Ein-Prozess-Modus ist somit der einfachste Ausführungsfall und dient als Referenz für die später beschriebene Parallelisierung über mehrere Prozesse.
+
+Um Datenabhängigkeiten zwischen der aktuellen und der nächsten Generation zu vermeiden, wird für die Berechnung der neuen Generation ein separates Board verwendet. Das Spielfeld ist als zweidimensionaler Vektor implementiert. Dadurch ist ein direkter Zugriff auf Nachbarschaftsbeziehungen möglich, was die Behandlung der Randbedingungen vereinfacht.
+
+Zunächst wird für jede Generation mithilfe der Funktion \nameref{section:create_board_snipped} ein erweitertes Snippet des gesamten Spielfelds erzeugt. Dieses Snippet enthält den zusätzlichen Rand, der für die korrekte Nachbarschaftsberechnung erforderlich ist. Je nach Konfiguration werden die Randzellen entweder zyklisch abgebildet oder mit toten Zellen belegt.
+
+Anschließend erfolgt die Berechnung der nächsten Generation durch den Aufruf der Funktion \nameref{section:calculate_board_snipped}. Dabei übernimmt die CPU ausschließlich vorbereitende Aufgaben wie Speicherallokation und Datentransfer, während die eigentliche Zellberechnung mithilfe von CUDA vollständig auf der GPU durchgeführt wird. Da jede Zelle unabhängig berechnet wird, ergibt sich ein datenparalleles Berechnungsmuster, das sich gut für die Ausführung auf der GPU eignet.
+
+Nach Abschluss der GPU-Berechnung wird das Ergebnis in den Hauptspeicher zurückkopiert und in das zentrale Spielfeld übernommen. Erst nachdem alle Zellen aktualisiert wurden, wird das alte Board ersetzt. Dadurch wird ein konsistenter Übergang zwischen den Generationen sichergestellt.
+
+In diesem Ausführungsmodus kommt OpenMP ergänzend zum Einsatz, insbesondere bei der Initialisierung des Spielfelds und bei Hilfsoperationen. Dabei wird die Anzahl der verwendeten Threads zu Programmbeginn auf die maximale Anzahl verfügbarer logischer CPU-Kerne festgelegt. Da diese Aufgaben vergleichsweise verzweigt sind und nur einen geringen Rechenaufwand pro Generation verursachen, ist ihre Ausführung auf der CPU effizienter als eine Auslagerung auf die GPU.
+
+Der Ein-Prozess-Modus bildet somit die funktionale Grundlage der Implementierung und ermöglicht eine klare Trennung zwischen lokaler Berechnung und verteilter Parallelisierung mit MPI.
+
+\subsection{Mehrere Prozesse} % Sebastian
+Wird das Programm mit mehr als einem Prozess gestartet, müssen noch einige zusätzliche Zwischenschritte ausgeführt werden.
+MPI bildet die grundlage, für die Kommunikation zwischen den Prozessen.
+Um einen Fehler in den MPI-Funktionsaufrufen zu erkennen wird eine Wrapper-Funktion verwendet, welche den Rückgabewert der MPI-Funktion überprüft und im Fehlerfall eine Fehlermeldung ausgibt und das Programm beendet (\cref{code:Wrapper_Funktion_für_MPI-Funktionsaufrufe}).
+\begin{center}
+  \begin{codeblock}
+static void callMPI(int ret, std::string_view context)
+{
+	if (ret != MPI_SUCCESS)
+	{
+		char error_string[BUFSIZ];
+		int length_of_error_string = 0;
+		MPI_Error_string(ret, error_string, &length_of_error_string);
+		std::cerr << "[MPI] " << context << " failed: "
+		          << std::string_view(error_string, static_cast<std::size_t>(length_of_error_string))
+		          << std::endl;
+		MPI_Abort(MPI_COMM_WORLD, ret);
+		MPI_Finalize();
+		exit(1);
+	}
+}
+  \end{codeblock}
+  \captionof{listing}{Wrapper Funktion für MPI-Funktionsaufrufe}\label{code:Wrapper_Funktion_für_MPI-Funktionsaufrufe}
+\end{center}
+
+\subsubsection{Master Prokess}
+Der Master Prozess ist der Koordinator der Berechnung.
+Er teilt das Board in chunks auf und sendet diese an dei Worker Prozesse zur berechnung.
+Der Master Prozess ist der Prozess, welcher die höchste Prozessnummer von MPI zugewiesen bekommt.
+
+Als erstes, muss das Board in Chunks aufgeteilt werden.
+Hierfür wird die Höhe und Breite iterativ berechnet um möglichst quadratische Chunks zu bekommen (\cref{code:Suchen_eines_wertes_für_die_anzahl_Prozesse_in_höhe_und_breite}).
+\begin{center}
+  \begin{codeblock}
+std::uint32_t num_proc_w = 1;
+std::uint32_t num_proc_h = 1;
+for (std::uint32_t test_num_proc_h = 1; test_num_proc_h <= num_procs / 2; test_num_proc_h++)
+{
+      if (num_procs \% test_num_proc_h == 0)
+      {
+            num_proc_h = test_num_proc_h;
+            num_proc_w = num_procs / num_proc_h;
+            if (num_proc_w <= num_proc_h)
+            {
+                  break;
+            }
+      }
+}
+  \end{codeblock}
+  \captionof{listing}{Suchen eines Wertes für die Anzahl Prozesse in Höhe und Breite}\label{code:Suchen_eines_wertes_für_die_anzahl_Prozesse_in_höhe_und_breite}
+\end{center}
+
+Anschließend, kann der GameState initialisiert werden und die Berechnung des nächsten Generation beginnen.
+Um jedem Worker Prozess sein zugehöriges Snippet zu senden, wir eine zweifach verschachtelte vorschleife benutzt(\cref{code:Schleife_zur_Generierung_der_Snippets}).
+aus den beiden Laufindize der For-Schleifen lassen sich die Startindize des aktuellen Chunks berechnen.
+Da zur berechnung der nächsten generation des Chunks das zugehörige Snippet bestimmt werden muss, muss das Boardsnipped mit den Chunkdimensionen + 2 erstellt werden.
+\begin{center}
+  \begin{codeblock}
+uint32_t chunk_height = rows / num_proc_h;
+uint32_t chunk_width = cols / num_proc_w;
+const uint32_t snip_rows = chunk_height + 2;
+const uint32_t snip_cols = chunk_width + 2;
+std::vector<unsigned char> board_snipped = {};
+board_snipped.reserve(snip_rows * snip_cols);
+std::vector<MPI_Request> send_requests;
+for (int32_t proc_h = 0; proc_h < num_proc_h; ++proc_h)
+{
+  for (int32_t proc_w = 0; proc_w < num_proc_w; ++proc_w)
+  {
+    // Calculate snipped region including halo
+    int32_t start_row = proc_h * chunk_height - 1;
+    int32_t start_col = proc_w * chunk_width - 1;
+    int32_t end_row = start_row + snip_rows; // exclusive
+    int32_t end_col = start_col + snip_cols; // exclusive
+    ...
+  \end{codeblock}
+  \captionof{listing}{Schleife zur Generierung der Snippets}\label{code:Schleife_zur_Generierung_der_Snippets}
+\end{center}
+
+Anschließend wird die \nameref{section:create_board_snipped} Methode aufgerufen um das korrekte Snippet zu erhalten.
+Nun wird dieses Snippet per MPI an den korrekten Worker Prozess gesendet.
+Da MIP nur eindimensionale Arrays senden kann, müssen zuerst die Dimensionen gesendet werden und danach das Snippet.
+Wenn das aktuelle Snippet zum Master Prozess gehört, wird die nächste Generation vom Prozess selber gerechnet und nicht per MPI versendet.
+
+Der Standard ist, dass der Master Prozess der Prozess null ist, und somit unabhängig der Prozesszahl immer die gleiche Nummer besitzt.
+In diesem Programm, wird dies konvention gebrochen, um eine höhere Performance zu erreichen.
+Der Master Prozess, berechnet selber einen Chunk der nächsten Generation.
+Wenn der Master Prozess der nullte Prozess ist, ist die erste Iteration der For-Schleofen der Master Prozess selbst.
+Somit berechnet er seinen Chunk, bevor er den Worker Prozessen ihr Snipped zusendet.
+Dies führt dazu, dass die Berechnung des Master Chunks seriell zur berchnung der Workerchunks stattfindet.
+Um dies zu vermeiden, hat der Master Prozess die höchte ID und ist somit dynamisch.
+Dadurch wird erst allen Prozessen das Snippet gesendet und danach der eigene Chunk berechnet.
+
+Nach der Berechnung, werden die neuen Chunks wieder von den Worker Prozessen an den Master Prozess gesendet.
+Dieser Sammelt sie über eine gleich aufgebaute For-Schleife ein und bildet das neue Board.
+Zuletzt wird per Swapbuffer-Funktionalität das Board geupdated (\cref{code:Chunks_zusammenführen_und_swappen}).
+\begin{center}
+  \begin{codeblock}
+for (uint32_t proc_h = 0; proc_h < num_proc_h; ++proc_h)
+{
+  for (uint32_t proc_w = 0; proc_w < num_proc_w; ++proc_w)
+  {
+    if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
+      continue;
+    int source_rank = proc_h * num_proc_w + proc_w;
+
+    std::vector<unsigned char> current_board_snipped = {};
+    current_board_snipped.reserve(chunk_height * chunk_width);
+    callMPI(MPI_Recv(current_board_snipped.data(), chunk_height * chunk_width, MPI_UNSIGNED_CHAR, source_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
+    // Use memcpy for each row instead of element-by-element
+    const int32_t global_start_row = proc_h * chunk_height;
+    const int32_t global_start_col = proc_w * chunk_width;
+    for (int32_t r = 0; r < chunk_height; ++r)
+    {
+      memcpy(&other_board[global_start_row + r][global_start_col],
+              &current_board_snipped[r * chunk_width],
+              chunk_width * sizeof(unsigned char));
+    }
+  }
+}
+barrier();
+std::swap(board, other_board);
+  \end{codeblock}
+  \captionof{listing}{Chunks zusammenführen und swappen}\label{code:Chunks_zusammenführen_und_swappen}
+\end{center}
+
+Dieses Problem hätte sich auch mit Hilfe der Spread und Gather Funktionalität lösen lassen.
+Dafür muss man alle Snippets im Voraus berechnen und dann Gleichzeitig an alle senden.
+Dies führt zu deutlich einfacherem und kürzerem Code, man muss aber auch genug speicher Für alle Snippets anlegen.
+Bei großen Boards und vielen Prozessen wird Speicher das Bottleneck der Simulation und somit ist die manuelle implementation besser, als die Spread Implementierung.
+
+\subsubsection{Worker Prozess}
+Der Worker Prozess wartet auf die erste Nachricht des Master Prozesses.
+Diese enthält die Information, welche Dimensionen das Snippet hat, welches er berechnen soll.
+Nachdem er diese Nachricht erhalten hat, kann er das boardsnippet und das newboardsnipped initialisieren.
+\begin{center}
+  \begin{codeblock}
+std::array<std::uint32_t, 2> dim = {};
+callMPI(MPI_Recv(dim.data(), 2, MPI_UINT32_T, master_rank, 0, MPI_COMM_WORLD, MPI_STATUSES_IGNORE));
+board_snipped_vector.reserve(dim[0] * dim[1]);
+new_board_snipped_vector.reserve((dim[0] - 2) * (dim[1] - 2) );
+  \end{codeblock}
+  \captionof{listing}{Worker Prozess board Vektoren initialisierung}\label{code:Worker_Prozess_board_Vektoren_initialisierung}
+\end{center}
+Als nächstes, kann das Boardsnippet empfangen werden und das snipped berechnet werden.
+Für die Berechnung des Sippets wird die gleiche Methode wie im Master Prozess verwendet.
+Nachdem die nächste Generation berechnet wurde, kann der Chunk an den master zurück gesendet werden.
