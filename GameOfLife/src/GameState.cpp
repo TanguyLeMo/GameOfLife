@@ -352,7 +352,7 @@ void GameState::initialize_board(const uint32_t alive_prob)
   other_board.resize(rows, std::vector<unsigned char>(cols, 0));
 
   this->new_board_snipped.resize(rows*cols);
-#ifdef LARGE_SPACESHIP
+#ifdef LARGE_SPACE_SHIP
   produce_large_spaceship();
 #else
   // Create one RNG per thread, not per cell!
