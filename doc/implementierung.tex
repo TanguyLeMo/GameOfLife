@@ -2,11 +2,53 @@
 \section{Implementierung}
 Die finale Version der Implementierung besitzt Abschnitte welche mit Hilfe von OpenMP parallelisiert wurden, Abschnitte welche mithilfe von MPI auf verschiedene Rechner verteilt werden können und nutzt CUDA um die Berechnung der nächsten Generation auf der GPU durchzuführen.
 Nachdem das Programm gestartet wurde, wird das Board initialisiert.
-Hierbei wird das Board entweder mit Large\_Space\_Ship Anordnungen gefüllt oder zufällig mit lebendigen und toten Zellen.
-Um die Generierung des zufälligen Boards zu beschleunigen, wird dieser Vorgang mit Hilfe von OpenMP parallelisiert.
+Hierbei wird das Board entweder mit Large\_Space\_Ship Anordnungen (\cref{fig:Space_Ship_Anordnung}) gefüllt oder zufällig mit lebendigen und toten Zellen(\cref{fig:Random_Anordnung})(\cref{fig:Start_Anordnungen}).
+Um die Generierung des zufälligen Boards zu beschleunigen, wird dieser Vorgang mit Hilfe von OpenMP parallelisiert (\cref{code:OMP_parallel_randome_device}).
+Dabei ist es wichtig, dass jede Thread eine eigenen Zufallszahlengenerator besitzt und dessen Seed von der Thread-ID abhängt, um sicherzustellen, dass jeder Thread unterschiedliche Zufallszahlen generiert.
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}[b]{0.55\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{bilder/Random.png}
+    \caption{Random Anordnung}
+    \label{fig:Random_Anordnung}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.34\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{bilder/Space_Ship.png}
+    \caption{Space Ship Anordnung}
+    \label{fig:Space_Ship_Anordnung}
+  \end{subfigure}
+  \caption{Mögliche Startanordnungen des Boards}
+  \label{fig:Start_Anordnungen}
+\end{figure}
 Es werden so viele Threads erstellt wie der Rechner logische Kerne besitzt.
 Da das Füllen des Boards mit zufälligen Werten komplizierter ist, als einfache Berechnungen, ist es sinnvoller dies mit Threads zu parallelisieren anstatt die GPU zu verwenden.
 Wenn die Visualisierung aktiviert ist, wird ein Fenster geöffnet in welchem das Spielfeld dargestellt wird.
+\begin{center}
+  \begin{codeblock}
+#pragma omp parallel
+{
+  // Thread-local RNG (created once per thread)
+  const unsigned int tid = omp_get_thread_num();
+  std::mt19937 gen(rd() ^ tid ^ std::chrono::steady_clock::now().time_since_epoch().count());
+  std::uniform_int_distribution<std::uint32_t> dist(0, 99);
+
+#pragma omp for schedule(static)
+  for (std::int32_t r = 0; r < rows; ++r)
+  {
+    // Fast sequential write to contiguous memory
+    for (std::int32_t c = 0; c < cols; ++c)
+    {
+      if (dist(gen) < alive_prob)
+        board[r][c] = 1;
+    }
+  }
+}
+    \end{codeblock}
+    \captionof{listing}{OMP parallel random device}\label{code:OMP_parallel_randome_device}
+\end{center}
 Außerdem, wird der Rendering Library eine Funktion übergenen, welche in regelmäßigen abständen aufgerufen wird um die nächste Generation zu berechnen und das Spielfeld neu zu zeichnen.
 Falls die Visualisierung deaktiviert ist, wird die Simulation in einer Schleife ausgeführt.
 Die Berechnung der nächsten Generation erfolgt in mehreren Schritten.
@@ -15,7 +57,6 @@ Dadurch ist es nicht möglich eine Zelle nach dem anderen zu berechnen ohne dass
 Um dieses Problem zu lösen, wird die neue Generation in einem separaten Board gespeichert und nach der Berechnung mit dem aktuellen Board ausgetauscht.
 Bei der Berechnung wird unterschieden, ob das Programm mit einem Prozess gestartet wurde oder ob eine Parallelisierung mit MPI verwendet wird.
 Um, trotz der Differenzierung, den Code übersichtlich zu halten, wurden die gemeinsamen Teile der Berechnung in Funktionen ausgelagert.
-%TODO vom Tanguy: Hinzufügen von dem Random device mit thread number als seed bei omp
 \subsection{Berechnung der nächsten Generation}
 Jede Zelle, benötigt alle Nachbarn um ihren neuen Zustand zu berechnen.
 Wenn ein Feld mit der Größe height x width berechnet werden soll, muss das Board welches die aktuelle Generation enthält, um eine Zelle in jede rihctung größer sein, als das zu berechnende Feld.

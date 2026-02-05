@@ -8,7 +8,6 @@
 #include <sys/stat.h>
 #include <mpi.h>
 #include <array>
-#define NO_BENCHMARK
 
 [[noreturn]] int main(int argc, char **argv)
 {
@@ -23,11 +22,11 @@
       {
             // Define simulation parameters
             // number of rows
-            constexpr std::uint32_t height = 1080;
+            constexpr std::uint32_t height = 30;
             // number of columns
-            constexpr std::uint32_t width = 1920;
+            constexpr std::uint32_t width = 30;
             // size of each cell in pixels
-            constexpr std::uint32_t pixel_size = 1;
+            constexpr std::uint32_t pixel_size = 10;
             // refresh rate in milliseconds
             constexpr std::uint32_t refresh_rate = 500;
             // probability of a cell being alive at start (0-100)

@@ -13,8 +13,129 @@ In dieser Dokumentation werden der Aufbau des Projekts, die wesentlichen Design-
 \section{Simulationsregeln}
 Das Game of life, beruht auf vier regeln welche den Zustand jeder Zelle in der nächsten generation bestimmen.
 \begin{itemize}
-  \item Eine lebendige Zelle mit zwei oder drei lebendigen Nachbarn überlebt in die nächste Generation
-  \item Eine tote Zelle mit genau drei lebendigen Nachbarn wird in der nächsten Generation lebendig.
-  \item Eine lebendige Zelle mit weniger als zwei lebendigen Nachbarn stirbt an Einsamkeit.
-  \item Eine tote Zelle mit weniger als drei oder mehr als drei lebendigen Nachbarn bleibt tot.
+  \item Eine lebendige Zelle mit zwei oder drei lebendigen Nachbarn überlebt in die nächste Generation (\cref{fig:Regel_1}).
+  \item Eine tote Zelle mit genau drei lebendigen Nachbarn wird in der nächsten Generation lebendig (\cref{fig:Regel_2}).
+  \item Eine lebendige Zelle mit weniger als zwei lebendigen Nachbarn stirbt an Einsamkeit (\cref{fig:Regel_3}).
+  \item Eine tote Zelle mit weniger als drei oder mehr als drei lebendigen Nachbarn bleibt tot (\cref{fig:Regel_4}).
 \end{itemize}
+
+\begin{figure}[h]
+\centering
+
+% ---------------- Regel 2: Überleben ----------------
+\begin{subfigure}[b]{0.45\textwidth}
+\centering
+\begin{tikzpicture}
+
+\node at (1.5,3.5) {\textbf{Vorher}};
+\node at (5.5,3.5) {\textbf{Nachher}};
+
+% Vorher
+\begin{scope}[xshift=0cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+  \fill (1,1) rectangle +(1,1);
+  \fill (0,1) rectangle +(1,1);
+  \fill (2,1) rectangle +(1,1);
+\end{scope}
+
+% Nachher (identisch)
+\begin{scope}[xshift=4cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+  \fill (1,1) rectangle +(1,1);
+  \fill (0,1) rectangle +(1,1);
+  \fill (2,1) rectangle +(1,1);
+\end{scope}
+
+\end{tikzpicture}
+\caption{Regel 1}
+\label{fig:Regel_1}
+\end{subfigure}
+\hfill%
+% ---------------- Regel 4: Reproduktion ----------------
+\begin{subfigure}[b]{0.45\textwidth}
+\centering
+\begin{tikzpicture}
+
+\node at (1.5,3.5) {\textbf{Vorher}};
+\node at (5.5,3.5) {\textbf{Nachher}};
+
+% Vorher
+\begin{scope}[xshift=0cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+  \fill (0,1) rectangle +(1,1);
+  \fill (1,0) rectangle +(1,1);
+  \fill (2,1) rectangle +(1,1);
+\end{scope}
+
+% Nachher
+\begin{scope}[xshift=4cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+  \fill (1,1) rectangle +(1,1);
+\end{scope}
+
+\end{tikzpicture}
+\caption{Regel 2}
+\label{fig:Regel_2}
+\end{subfigure}
+\hfill%
+% ---------------- Regel 1: Unterbevölkerung ----------------
+\begin{subfigure}[b]{0.45\textwidth}
+\centering
+\begin{tikzpicture}
+
+\node at (1.5,3.5) {\textbf{Vorher}};
+\node at (5.5,3.5) {\textbf{Nachher}};
+
+% Vorher
+\begin{scope}[xshift=0cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+  \fill (1,1) rectangle +(1,1);
+\end{scope}
+
+% Nachher
+\begin{scope}[xshift=4cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+\end{scope}
+
+\end{tikzpicture}
+\caption{Regel 3}
+\label{fig:Regel_3}
+\end{subfigure}
+\hfill%
+% ---------------- Regel 3: Überbevölkerung ----------------
+\begin{subfigure}[b]{0.45\textwidth}
+\centering
+\begin{tikzpicture}
+
+\node at (1.5,3.5) {\textbf{Vorher}};
+\node at (5.5,3.5) {\textbf{Nachher}};
+
+% Vorher
+\begin{scope}[xshift=0cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+  \foreach \x/\y in {1/1,0/1,2/1,1/0,1/2}
+    \fill (\x,\y) rectangle +(1,1);
+\end{scope}
+
+% Nachher
+\begin{scope}[xshift=4cm]
+  \foreach \x/\y in {0/0,1/0,2/0,0/1,1/1,2/1,0/2,1/2,2/2}
+    \draw (\x,\y) rectangle +(1,1);
+\end{scope}
+
+\end{tikzpicture}
+\caption{Regel 4}
+\label{fig:Regel_4}
+\end{subfigure}
+
+\caption{Spielregeln Game of Life}
+\label{fig:game_of_life_regeln}
+
+\end{figure}

@@ -14,7 +14,6 @@
 #include <filesystem>
 #include <format>
 #include <mpi.h>
-#define LARGE_SPACE_SHIP
 
 GameState::GameState(
     const uint32_t rows, const uint32_t cols, const uint32_t num_proc_h,
