@@ -201,7 +201,7 @@ gpu_board_snipped(nullptr),               gpu_out(nullptr)
     std::cout << "gpu_board_snipped failed\n";
 }
 \end{codeblock}
-Dies ist Sinnvoll, da wir durch CudaMalloc und cudaFree Risiken von Speicherleaks haben (wie bei der klassischen handhabung mit Malloc / free). 
+Dies ist Sinnvoll, da wir durch CudaMalloc und cudaFree Risiken von Speicherleaks haben (wie bei der klassischen handhabung mit Malloc / free).
 Dank des CPP, können wir nun elegant bei Entweichen des scopes (der GpuHandler instanz) uns auf den automatisierten aufgerufenen Kontruktor verlassen und darüber keine Gedanken mehr machen müssen.
 
 %TODO: callCuda erwähnen, wrapper für sichere nutzung von Cudafunktionien mit Fehlerbehandlung.
@@ -310,6 +310,18 @@ Der riesen Vorteil, der dadurch geboten wird, ist eine Verbesserung der Parralel
 Alle Threads innerhalb des Warps echt Parralel, da keine Laufzeit Branchentscheidungen, innerhalb der For schleife, mehr getroffen werden müssen. \\
 Innerhalb der zweiten For-Schleife haben wir allerdings ein If-Branch, der sich allerdings, durch die Grundlegende logik des Game-Of-Life nicht weiter verhindern lässt.
 
+\subsubsection{Muster und Operationen}
+Um CUDA-Programmierung effizient zu gestalten, ist es wichtig, etablierte Parallelmuster und Operationen zu nutzen.
+Die Berechnung der nächsten Generation erfolgt in ein separates Board, um Datenabhängigkeiten zu vermeiden und damit die Grundlage für Parallelisierung zu schaffen.
+
+Die Berechnung selbst basiert auf einer verschachtelten For-Schleife, bei der jede Iteration unabhängig von den anderen ist.
+Dies ermöglicht es, jede Zelle in einem eigenen Thread auszuführen.
+Hierzu wird das \emph{Loop-Based Pattern} angewendet: Die beiden For-Schleifen zur Bestimmung der Zellposition werden auf die x- und y-Koordinaten der Block- und Thread-Indizes gemappt.
+
+Da die Bestimmung des neuen Zellzustands auf den Zuständen der Nachbarzellen basiert, wird zusätzlich die \emph{Stencil-Operation} angewendet.
+Ein Stencil ist eine lokalisierte Berechnung, die einen Wert und seine räumlichen Nachbarn berücksichtigt.
+Diese räumliche Nachbarschaft ist im Game of Life entscheidend.
+
 
 \subsection{Optimierungen}
 
@@ -317,16 +329,12 @@ Zu end der implementiert aller Technologien waren wir nun auf der suche nach Opt
 
 \subsubsection{persistent Memory}
 
-Hierbei haben wir uns angeschaut wie die Speicherreservierung ausschaut. 
+Hierbei haben wir uns angeschaut wie die Speicherreservierung ausschaut.
 An diesem Zustand ist uns aufgefallen, dass wir nach jeder Generation unseren Speicher welches den aktuellen Zustand des Boards speichern, sehr viele, teure Operationen ausführen.
 
 Nun musste zu jeder Generation, zum zwischenspeichern des neuen Bretts, ein neues, gleichgroßes Array Allokiert und folgich kopiert werden. Da die hohe Frequenz, der Crux unserer Optimierung ist, führen wir genau so oft das Allokieren aus.
 Wurde Mühe Investiert den aktuellen Stand zu Optimieren.  \\
-Dabei haben wir uns entschieden, die Pointer und Speicherbereich am Anfang, bei Initialization des Spielfeldes zu reservieren. 
-Da das reservieren 
+Dabei haben wir uns entschieden, die Pointer und Speicherbereich am Anfang, bei Initialization des Spielfeldes zu reservieren.
+Da das reservieren
 
 %TODO ifnot already done: board in terminologie
-
-
-
-
