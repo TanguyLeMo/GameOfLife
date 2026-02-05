@@ -182,7 +182,32 @@ Das Risiko mit dem Returnvalue, welches innerhalb von der Funktion mit dem Keybo
 Um Performance sicher gewährleisten zu können, haben wir uns deswegen gegen \emph{return} entschieden und der Function calculate\_snipped ein out paramter mitzugeben.
 
 \subsubsection{RAII für GPU Recoursen}
-Beim RAII (Resource Acquisition Is Initialization) bezeichnet eine verbreitete Programmiertechnik zur Verwaltung von Ressourcen
+Beim RAII (Resource Acquisition Is Initialization) bezeichnet eine verbreitete Programmiertechnik zur Verwaltung von Ressourcen, welches vor allem Bekannt ist im Kontext von C++.\cite{RAII}
+Dieses Programmierparadigma ist weit verbreitet weil es Resourcen sicher handhabt. Die Konkrete Implementierung erkennt man Anhand des Kon- und Destruktor:
+
+\begin{codeblock}
+    GpuHandler::~GpuHandler()
+{
+  callCUDA(cudaFree(gpu_board_snipped), "free gpu_board_snipped failed");
+  callCUDA(cudaFree(gpu_out), "free gpu_out failed");
+}
+
+GpuHandler::GpuHandler(const std::uint32_t total_snipped_rows, const std::uint32_t total_snipped_cols)
+:
+snipped_rows(total_snipped_rows - 2),     snipped_cols(total_snipped_cols - 2),                total_snipped_rows(total_snipped_rows),
+total_snipped_cols(total_snipped_cols),   board_size(total_snipped_rows * total_snipped_cols), out_size(snipped_rows * snipped_cols * sizeof(unsigned char)),
+gpu_board_snipped(nullptr),               gpu_out(nullptr)
+{
+  callCUDA(cudaMalloc(&gpu_board_snipped, board_size ), "malloc gpu_board_snippet failed");
+  callCUDA(cudaMalloc(&gpu_out, out_size ), "malloc gpu out failed");
+  if (!gpu_board_snipped)
+    std::cout << "gpu_board_snipped failed\n";
+}
+\end{codeblock}
+Dies ist Sinnvoll, da wir durch CudaMalloc und cudaFree Risiken von Speicherleaks haben (wie bei der klassischen handhabung mit Malloc / free). 
+Dank des CPP, können wir nun elegant bei Entweichen des scopes uns auf den automatisierten aufgerufenen Kontruktor verlassen und darüber keine Gedanken mehr machen müssen.
+
+%TODO: callCuda erwähnen, wrapper für sichere nutzung von Cudafunktionien mit Fehlerbehandlung.
 
 
 \subsubsection{Kernel-Parameter}
