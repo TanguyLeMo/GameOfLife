@@ -1,4 +1,91 @@
 \section{Evaluation}
+\vspace{-20pt}
+\subsection{Zeitmessung}
+Die Zeitmessung der Laufzeit einer Generation erfolgt durch die Verwendung von Zeitstempeln vor und nach der Berechnung der nächsten Generation.
+Die Differenz dieser beiden Zeitpunkte ergibt die Laufzeit für die Berechnung einer Generation.
+Für die Messung wurde die Funktion $std::chrono::high\_resolution\_clock::now()$ verwendet.
+Nachdem die Laufzeit einer Generation gemessen wurde, wird diese in einem Ringpuffer gespeichert, um die letzten Messwerte zu behalten und einen Durchschnitt über mehrere Generationen zu berechnen.
+Hierfür wird eine Funktion \nameref{code:calculate_avg_time_delta()} implementiert, welche den Durchschnitt der gespeicherten Laufzeiten berechnet und zurückgibt.
+\begin{center}
+    \begin{codeblock}
+TIME_DELTA_DURATION_TYPE GameState::calculate_avg_time_delta() const
+{
+  if (time_delta.empty())
+    return TIME_DELTA_DURATION_TYPE(0);
+
+  long long sum = 0;
+  for (const auto &delta : time_delta)
+    sum += delta.count();
+
+  return TIME_DELTA_DURATION_TYPE(sum / time_delta.size());
+}ATION_TYPE>(end - start);
+  std::cout << "GPU Calculation Time: " << duration << " \n";
+    \end{codeblock}
+    \captionof{listing}{calculate\_avg\_time\_delta()}
+    \label{code:calculate_avg_time_delta()}
+\end{center}
+
+Die Zeitmessung der Nächsten Generation erfolgt durch messen der laufzeit der Funktion next\_generation() (\cref{code:Zeitmessung_next_generation}).
+Dadurch wird gewährleistet, dass nur die Berechnung der nächsten Generation gemessen wird und nicht das schreiben der Ergebnisse in die CSV-Datei oder andere Operationen, welche nicht direkt mit der Berechnung zu tun haben.
+
+\begin{center}
+    \begin{codeblock}
+  const auto start = std::chrono::system_clock::now();
+  const int master_rank = num_proc_h * num_proc_w - 1;
+  const auto one_mpi_process = master_rank == 0;
+  if (one_mpi_process)
+  {
+    process_next_generation();
+  }
+  else
+  {
+    mpi_next_generation();
+  }
+  const auto end = std::chrono::system_clock::now();
+  const auto delta = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
+  if (time_delta.size() < TIME_DELTA_SIZE)
+  {
+    time_delta.push_back(delta);
+  }
+  else
+  {
+    const auto current_generation_index = generation % time_delta.size();
+    time_delta[current_generation_index] = delta;
+  }
+  const auto avg = calculate_avg_time_delta();
+  std::cout << "Average time: " << avg << std::endl;
+    \end{codeblock}
+    \captionof{listing}{Zeitmessung der Berechnung einer Generation}
+    \label{code:Zeitmessung_next_generation}
+\end{center}
+
+Zusätzlich zur Messung der gesamt zeit, wird auch gemessen, wie lange die Berechnung auf der GPU dauert.
+Hierfür werden Zeitstempel innerhalb der Funktion calculate\_board\_snipped() gesetzt, welche die Berechnung auf der GPU durchführt (\cref{code:Zeitmessung_GPU}).
+
+\begin{center}
+    \begin{codeblock}
+  const auto start = std::chrono::system_clock::now();
+  // Daten von CPU zu GPU kopieren
+  callCUDA(cudaMemcpy(gpu_board_snipped, board_snipped.data(), board_size, cudaMemcpyHostToDevice), "memcpy to GPU failed");
+
+  // Kernel konfigurieren: 16x16 threads per block
+  dim3 threadsPerBlock(16, 16);
+  dim3 numBlocks((snipped_cols + threadsPerBlock.x - 1) / threadsPerBlock.x,
+                 (snipped_rows + threadsPerBlock.y - 1) / threadsPerBlock.y);
+  kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, total_snipped_cols, gpu_out,snipped_cols , snipped_rows);
+
+  // Auf Kernel-Beendigung warten und Fehler pruefen
+  callCUDA(cudaDeviceSynchronize(), "kernel execution failed");
+
+  // Ergebnisse von GPU zu CPU kopieren
+  callCUDA(cudaMemcpy(out.data(), gpu_out, out_size, cudaMemcpyDeviceToHost), "memcpy from GPU failed");
+  const auto end = std::chrono::system_clock::now();
+  const auto duration = std::chrono::duration_cast<TIME_DELTA_DURATION_TYPE>(end - start);
+  std::cout << "GPU Calculation Time: " << duration << " \n";
+    \end{codeblock}
+    \captionof{listing}{Zeitmessung der Berechnung auf der GPU}
+    \label{code:Zeitmessung_GPU}
+\end{center}
 \subsection{Laufzeittest}
 Zur Analyse der Performance der implementierten Game-of-Life-Simulation wurden automatisiertere Laufzeittests durchgeführt.
 Ziel der Tests ist es, die Laufzeit einer einzelnen Generation in Abhängigkeit von der Größe des Spielfeldes zu untersuchen.
@@ -18,6 +105,8 @@ while (multiply < 94)
 		multiply += 2;
 	}
   \end{codeblock}
+  \captionof{listing}{Automatisierter Testlauf über verschiedene Spielfeldgrößen}
+    \label{code:Automatisierter_Testlauf}
 \end{center}
 
 Für jede Spielfeldgröße wird ein separater Testlauf durchgeführt.
@@ -43,6 +132,8 @@ while (generation <= 50)
         }
     }
  \end{codeblock}
+    \captionof{listing}{Laufzeitmessung innerhalb des Testmodus}
+        \label{code:Laufzeitmessung_Testmodus}
 \end{center}
 
 Auf diese Weise lassen sich sowohl der aktuelle Zeitbedarf als auch der durchschnittliche Verlauf der Laufzeit nachvollziehen. Der Mittelwert wird später für die Analyse und Visualisierung der Performance-Daten herangezogen.
@@ -213,6 +304,10 @@ Der Speedup wurde zum einen zwischen der seriellen und OpenMP/MPI Implementierun
     \label{fig:Nsight_Profiling}
 \end{figure}
 \vspace{-10pt}
+Durch verwendung der GPU, müssen alle Daten zwischen CPU und GPU hin- und herkopiert werden.
+Dies verursacht, bei großen Datenmengen, einen nicht unerheblichen Overhead.
+
+
 Eine detaillierte Analyse der GPU-Auslastung wurde mit NVIDIA Nsight durchgeführt.
 Die Profiling-Daten zeigen, dass die GPU und CPU immer abwechselnd, aber nicht gleichzeitig ausgelastet sind (\cref{fig:Nsight_Profiling}).
 Dies lässt sich dadruch erklären, dass die CPU die Daten für die GPU vorbereitet und anschließend wartet bis die GPU die Berechnung abgeschlossen hat.

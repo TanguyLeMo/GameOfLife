@@ -22,11 +22,11 @@
       {
             // Define simulation parameters
             // number of rows
-            constexpr std::uint32_t height = 30;
+            constexpr std::uint32_t height = 1080;
             // number of columns
-            constexpr std::uint32_t width = 30;
+            constexpr std::uint32_t width = 1920;
             // size of each cell in pixels
-            constexpr std::uint32_t pixel_size = 10;
+            constexpr std::uint32_t pixel_size = 1;
             // refresh rate in milliseconds
             constexpr std::uint32_t refresh_rate = 500;
             // probability of a cell being alive at start (0-100)
