@@ -197,6 +197,11 @@ Besonders interessant ist die Beobachtung, dass die verschiedenen Implementierun
 Während die serielle Variante bei großen Spielfeldern schnell an ihre Grenzen stößt, zeigen die parallelen Implementierungen bessere Skalierungseigenschaften, erfordern aber auch einen gewissen Overhead für Kommunikation und Synchronisation.
 
 Die GPU-beschleunigte Variante zeigt insbesondere bei großen Spielfeldern erhebliche Leistungsvorteile, da die Parallelisierungsmöglichkeiten auf GPU-Hardware optimal genutzt werden können.
+Bei der Verwendung der GPU müssen jedoch alle Daten zwischen CPU und GPU hin- und herkopiert werden, was bei großen Datenmengen einen nicht unerheblichen Overhead verursacht.
+Dieser Overhead ist besonders bei kleineren Spielfeldgrößen signifikant, da hier das Verhältnis zwischen Datenübertragungszeit und Berechnungszeit ungünstig ist.
+Mit zunehmender Spielfeldgröße steigt die Berechnungszeit überproportional zur Übertragungszeit an, wodurch der relative Anteil des Kopier-Overheads abnimmt und die GPU-Beschleunigung stärker zum Tragen kommt.
+Dies erklärt, warum die GPU-Implementierung mit zunehmender Problemgröße besseren Speedup gegenüber den CPU-basierten Implementierungen liefert.
+Unterhalb dieser Schwelle kann der aufwand der Implementierung und der Overhead durch Datentransfers die Vorteile der massiven Parallelisierung zunichtemachen oder sogar zu einer Verschlechterung der Performance führen.
 
 In \cref{fig:Laufzeiten_Alle_Systeme} ist der Laufzeitvergleich der verschiedenen Implementierungsvarianten über alle Testsysteme hinweg dargestellt.
 
@@ -304,10 +309,6 @@ Der Speedup wurde zum einen zwischen der seriellen und OpenMP/MPI Implementierun
     \label{fig:Nsight_Profiling}
 \end{figure}
 \vspace{-10pt}
-Durch verwendung der GPU, müssen alle Daten zwischen CPU und GPU hin- und herkopiert werden.
-Dies verursacht, bei großen Datenmengen, einen nicht unerheblichen Overhead.
-
-
 Eine detaillierte Analyse der GPU-Auslastung wurde mit NVIDIA Nsight durchgeführt.
 Die Profiling-Daten zeigen, dass die GPU und CPU immer abwechselnd, aber nicht gleichzeitig ausgelastet sind (\cref{fig:Nsight_Profiling}).
 Dies lässt sich dadruch erklären, dass die CPU die Daten für die GPU vorbereitet und anschließend wartet bis die GPU die Berechnung abgeschlossen hat.

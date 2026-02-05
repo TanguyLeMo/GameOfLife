@@ -272,3 +272,28 @@ new_board_snipped_vector.reserve((dim[0] - 2) * (dim[1] - 2) );
 Als nächstes, kann das Boardsnippet empfangen werden und das snipped berechnet werden.
 Für die Berechnung des Sippets wird die gleiche Methode wie im Master Prozess verwendet.
 Nachdem die nächste Generation berechnet wurde, kann der Chunk an den master zurück gesendet werden.
+\vspace{-10pt}
+\subsection{Debugging}
+\vspace{-10pt}
+Um die Entwicklung und das Debugging des Programms zu vereinfachen, wurden mehrere Preprocessor-Direktiven mit `\texttt{\#ifdef}` implementiert.
+Diese ermöglichen es, den Debugmodus zur Compile-Zeit zu aktivieren oder zu deaktivieren, ohne den eigentlichen Code ändern zu müssen.
+Die Verwendung von Compile-Zeit-Schaltern bietet gegenüber Runtime-Schaltern den Vorteil, dass nicht benötigter Code vollständig aus dem Binärprogramm entfernt wird und somit keinen Overhead während der Ausführung verursacht.
+Der `DEBUG`-Modus wird durch `option(ENABLE\_DEBUG "printing debug variables at runtime"\ OFF)` in CMakeLists.txt aktiviert und gibt detaillierte Informationen über die Programmausführung aus.
+Die Debug-Ausgaben werden mittels `std::cout` direkt auf der Konsole ausgegeben.
+\begin{center}
+  \begin{codeblock}
+#ifdef DEBUG
+  std::cout << "----------------------------------------" << std::endl;
+  std::cout << "Initializing GameState with random board..." << std::endl;
+  std::cout << "Board size: " << rows << " x " << cols << std::endl;
+  std::cout << "Alive probability: " << aliveProb << "%" << std::endl;
+  std::cout << "Number of processes (HxW): " << num_proc_h << " x " << num_proc_w << std::endl;
+  std::cout << "Circular mode: " << (circular ? "ON" : "OFF") << std::endl;
+  std::cout << "Pixel size: " << pixel_size << std::endl;
+  std::cout << "Refresh rate: " << refresh_rate << " ms" << std::endl;
+  std::cout << "----------------------------------------" << std::endl;
+#endif
+  \end{codeblock}
+  \captionof{listing}{Debug-Ausgaben}
+  \label{code:Debug-Ausgaben}
+\end{center}
