@@ -83,7 +83,7 @@
                   game = std::make_unique<GameState>(GameState(num_proc_h, num_proc_w, pixel_size, refresh_rate, true, render, in));
             }
             else
-                  game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, true, render);
+                  game = std::make_unique<GameState>(height * multiply, width * multiply, num_proc_h, num_proc_w, pixel_size, refresh_rate, alive_prob, false, render);
 #ifdef NO_BENCHMARK
             game->register_at_renderer();
             render.start();

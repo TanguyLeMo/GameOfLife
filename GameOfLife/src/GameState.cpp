@@ -77,6 +77,7 @@ GameState::GameState(
 
   gpu_handler = std::make_unique<GpuHandler>(snip_rows, snip_cols);
   board_snipped.resize(snip_rows * snip_cols);
+  new_board_snipped.resize(rows * cols);
 }
 
 void GameState::next_generation()
@@ -106,7 +107,7 @@ void GameState::next_generation()
   const auto avg = calculate_avg_time_delta();
   std::cout << "Average time: " << avg << std::endl;
 #ifdef LARGE_SPACE_SHIP
-  if (generation % 30 == 0)
+  if (generation > 0 && generation % 30 == 0)
   {
     produce_large_spaceship();
   }
@@ -184,8 +185,7 @@ inline void GameState::mpi_next_generation()
       if (proc_h * num_proc_w + proc_w == num_proc_h * num_proc_w - 1)
         continue;
       int source_rank = proc_h * num_proc_w + proc_w;
-      std::vector<unsigned char> current_board_snipped = {};
-      current_board_snipped.reserve(chunk_height * chunk_width);
+      std::vector<unsigned char> current_board_snipped(chunk_height * chunk_width);
       const auto recv_context = std::format("MPI_Recv: master receiving processed slice from rank {}", source_rank);
       callMPI(MPI_Recv(current_board_snipped.data(), chunk_height * chunk_width, MPI_UNSIGNED_CHAR, source_rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE), recv_context);
       // Use memcpy for each row instead of element-by-element
@@ -207,17 +207,19 @@ inline void GameState::create_board_snipped(const int32_t start_row, const int32
 {
   if (circular)
   {
+    const int32_t rows_i = static_cast<int32_t>(rows);
+    const int32_t cols_i = static_cast<int32_t>(cols);
 #pragma omp parallel for schedule(static)
     for (int32_t r = start_row; r < end_row; ++r)
     // Kopiert einen snipped des Spielfelds in buffer
     {
       const uint32_t local_r = r - start_row;
-      const uint32_t global_r = (r % rows + rows) % rows;
+      const uint32_t global_r = static_cast<uint32_t>(((r % rows_i) + rows_i) % rows_i);
       auto *snip_row = &board_snipped[local_r * snip_cols];
       const unsigned char *board_row = board[global_r].data();
       for (int32_t c = start_col; c < end_col; ++c)
       {
-        const uint32_t global_c = (c % cols + cols) % cols;
+        const uint32_t global_c = static_cast<uint32_t>(((c % cols_i) + cols_i) % cols_i);
         snip_row[c - start_col] = board_row[global_c];
       }
     }
@@ -290,12 +292,14 @@ void GameState::render_board(const int32_t pos_h, const int32_t pos_w, const int
 #ifdef DEBUG
   std::cout << "Rendering board: " << std::endl;
 #endif
+  const int32_t rows_i = static_cast<int32_t>(rows);
+  const int32_t cols_i = static_cast<int32_t>(cols);
   for (int r = 0; r < show_h; ++r)
   {
     for (int c = 0; c < show_w; ++c)
     {
-      uint32_t h = ((r + pos_h) % rows + rows) % rows;
-      uint32_t w = ((c + pos_w) % cols + cols) % cols;
+      uint32_t h = static_cast<uint32_t>(((r + pos_h) % rows_i + rows_i) % rows_i);
+      uint32_t w = static_cast<uint32_t>(((c + pos_w) % cols_i + cols_i) % cols_i);
       if (board[h][w])
       {
         render.set_pixel(c, r);
