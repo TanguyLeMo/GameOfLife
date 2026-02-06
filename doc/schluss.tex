@@ -1,5 +1,9 @@
 \section{Schluss}
-\subsection{Ausblick} % Sebastian
+\subsection{Korrekturbedarf in der Implementierung} % Tanguy
+
+\subsection{Fazit} % Tanguy
+
+\subsection{Ausblick}
 Es gibt noch einige weitere Möglichkeiten, das Programm effizienter zu gestalten.
 Da das bottleneck der Simulation der verwendete Speicher und das kopieren oder Senden dieser Daten ist, betreffen alle Optimierungen die Speicher nutzung.
 \subsubsection{Recycling der Snippet Daten beim Senden}
@@ -64,10 +68,10 @@ Diese zwei Optimierungen können kombiniert werden um dem Prozess und der GPU nu
 \end{figure}
 
 \subsubsection{Profiler}
-Unter den Umständen von noch zu verteilenden Kapazitäten, hätten wir ebenfalls gewollt einen Profiler zu nutzen. 
+Unter den Umständen von noch zu verteilenden Kapazitäten, hätten wir ebenfalls gewollt einen Profiler zu nutzen.
 Ein CPP profiler hängt sich an einem Programm dazu und ermöglicht das Laufzeitverhalten eines Programms besser nachzuvollziehen.
-Dadurch hätten wir faktenbasiert den ist Zustand unseres Projektes zusammen mit, Speicheranalyse und vor allem Call Graphs. 
-Großes Interese gab aus vor allem beim Flame graphs. 
+Dadurch hätten wir faktenbasiert den ist Zustand unseres Projektes zusammen mit, Speicheranalyse und vor allem Call Graphs.
+Großes Interese gab aus vor allem beim Flame graphs.
 Ein Flame graph gibt schön und übersichtlich an, wie viel Zeit in welcher Funktion verbracht worden ist.
 Dies hilft es Entwicklern ein neuen Blickwinkeln der Laufzeit der Codes zu kriegen und unbekannte Optimierungsmöglichkeiten zu ergreifen.
 
@@ -86,20 +90,20 @@ Die Fehlermeldung \emph{``Access is denied (errno 5)''} deutete auf einen Authen
 Dieses Verhalten ist ein bekanntes Problem von MS-MPI in sogenannten Workgroup-Umgebungen, da der Remote-Start von Prozessen unter Windows eine gü'ültige Bentzerordung und entsprechende Sicherheitskontexte erfordert-
 
 Im weiteren Verlauf wurden mehrer Lösungsansätze evaluiert, darunter unterschiedliche Startmode des \emph{smpd}-Deamon, explezite Portbindungen, manuelle Tests der TCP-Erreichbarkeit sowie die Verweundung explizitier Rechnernamen statt Alias-Einträgen.
-Alle diese Maßnahmen bestätigten, dass das zugrunde liegende Problem nciht in der Netzwerkverbindung selbst, sondern in der Windows-internen Authentifizierung und Rechtevergabe lag. 
+Alle diese Maßnahmen bestätigten, dass das zugrunde liegende Problem nciht in der Netzwerkverbindung selbst, sondern in der Windows-internen Authentifizierung und Rechtevergabe lag.
 
 Eine robuste Lösung hätte entweder identische Benutzerkonten mit identischen Passwörtern auf allen beteiligten Systemen erfordert.
 
-Aus diesem Grund wurde enthscieden, den Ansatz eines verteilten MPI-Betriebs über ein VPN nicht weiter zu verfolgen. 
+Aus diesem Grund wurde enthscieden, den Ansatz eines verteilten MPI-Betriebs über ein VPN nicht weiter zu verfolgen.
 Die vorhandene MPI-Impelentierung verbleibt als lokale Parallelisierungsoption im Projekt, während der Fokus auf der funtionalen Korrektheit sowie der Performance der Cuda- und OpenMP-Implementierung liegt.
 Diese Entscheidung erlaubt eine klare Abgrenzung zwischen konzeptuionelller MPI-Unterstützung und praktischer Umsetzbarkeit unter realistische Projektbedingungen.
 
 \subsubsection{Blocksize}
 
 Für den CUDA Kernel wurde ein Blockkonfiguration von 16x16 Threads gewählt, was insgesamt 256 pro Blcok entspricht und damit ein Vielfaches der Warp-Größe (32) bildet.
-Diese Konfiguration ist in vielen CUDA Beispieln als praxisnaher Ausgangspunkt verbreitet und liefert in der Regel eine solidge Auslastung, ohne die Hardwaregrenzen für Threads pro Blcok zu berühren. 
+Diese Konfiguration ist in vielen CUDA Beispieln als praxisnaher Ausgangspunkt verbreitet und liefert in der Regel eine solidge Auslastung, ohne die Hardwaregrenzen für Threads pro Blcok zu berühren.
 Eine alternative Wahl wie 32x8 kann in manchen Fällen bessere SPeicherzugriffsmuster ermöglichen, wurde jedoch aus Zeitgründen nicht mehr experimentell untersucht.\\
-Um doe Blockgröße systematisch zu evaluieren, kann die Kernel-Launch-Konfiguration als Parameter variiert werden und für jede Variante die Laufzeit gemessen werden. Hierzu werden mehrere Warmup-Iterationen, um Initialisierungseffekte zu vermeiden, und anschließend eine feste Anzahl Iterationen gemittelt. Ergänzend kann ein GPU Profiler wie Nsight Compute oder Nsight Systems eingesetzt werden, um Kennzahlen wie Occupancy, globale Speichertransaktionen und Warp Divergence zu analyssieren. 
+Um doe Blockgröße systematisch zu evaluieren, kann die Kernel-Launch-Konfiguration als Parameter variiert werden und für jede Variante die Laufzeit gemessen werden. Hierzu werden mehrere Warmup-Iterationen, um Initialisierungseffekte zu vermeiden, und anschließend eine feste Anzahl Iterationen gemittelt. Ergänzend kann ein GPU Profiler wie Nsight Compute oder Nsight Systems eingesetzt werden, um Kennzahlen wie Occupancy, globale Speichertransaktionen und Warp Divergence zu analyssieren.
 Auf Basis dieser Messwerte lässt sich beurteilen, ob eine abweichende Blockwahl verbessert oder globalen Speicherzugriff stärker koalesziert und damit die Gesamtlaufzeit reduziert.
 
 
