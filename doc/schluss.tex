@@ -1,6 +1,75 @@
 \section{Schluss}
+\subsection{Korrekturbedarf in der Implementierung}
 
-\subsection{Fazit} % Tanguy
+\subsection{Fazit}
+
+\subsubsection{Zusammenfassung}
+Im Projekt Game Of Life haben wir das 0 Player Spiel von John Horton Conway in C++ implementiert.
+Dabei haben wir uns mit Optimierungsmöglichkeiten und Parallelisierung stark auseinandergesetzt und die 3 Technologien MPI, OpenMP und Cuda implementiert.
+Ziel war es unter Berücksichtigung der Hardwarearchitekturen sowie abstrakter Parallelisierungstheorien und geeigneter Frameworks eine möglichst hohe Performance zu erreichen.
+
+\subsubsection{Herausforderungen}
+
+Während unserer Implementierung sind uns einige Herausforderungen entgegengekommen, die bewältigt werden mussten.
+
+Ein Großer Punkt war Die Sprache C++.
+Alle Teilnehmer hatten unterschiedliche Grunderfahrungen mit C++ und dessen bereitgestellten standard und den dazugehörigen features.
+Während der eine sich sehr stark in die C programmiersprache vertieft und viel Erfahrung, wissen und Expertise mitbrachte, war der andere mit den Entscheidung von primitiven C funktionen nicht einverstanden.
+Der heutige C++ standard hat sich, durch die viele Features und Grundkonzepte sehr Stark von der ursprungssprache C entwickelt.
+Grundfunktionen wie Malloc, Free, memcpy und Nutzung raw-pointer brachten regelmäßig auftretende Diskussionen über Performance, Memory-safety und Skalierbarkeit des Projektes. \\
+\\
+Weitere Herausforderungen ergaben sich durch typische Probleme des Software-Engineering. Während einem verschatelte Logik und die Aufteilung Sinnhaft erschien, hatte der andere erhebliche Schwierigkeiten diese nachzuvollziehen.\\
+Dementsprechend wurde die Implementierung neuer Features oder das Fixen von Bugs zu einer Herausforderung.
+Weiterhin hatten ab einen gewissen Punkt große Schwierigkeiten unseren eigenen Code zu verstehen und einen Überblick zu behalten. Vor allem erschwert wurde dies durch MPI und OpenMP Funktionen / Aufrufe.
+Ab einen gewissen Punkt wurde regelmäßiges Refactoring und Aufräumen notwendig um neue features hinzufügen zu könnnen.
+\\
+Durch fehlenden Debugger waren Bugfixes ebenfalls herausforderned.
+Wegen der Parallelisierung und der nicht serielle Ausführung des Programm musste man zurück an primitiven Debugstatements gegriffen werden.
+Während OpenMP und Cuda mit einem Debugger noch möglich war, wurde die Ausführung eines Debuggers durch MPI erheblich schwieriger.
+Dies liegt aufgrund der MPIexec.exe als Wrapper Execution (somit mpiexec.exe -n N ./GameOfLife notwendig war anstelle von nur ./GameOfLife).
+Mit MPI als Execution wrapper war das mitgeben von Debugger, Valgrind, Profiler, ... deutlich schwieriger bishin nicht mehr möglich.
+\\
+Das Setup für das Projekt war ebenfalls nicht trivial. Durch den Gebrauch von Grafikkarten waren unsere normalen Laptops, die wir sonst zur Entwicklung nutzten, nicht mehr geeignet.
+Da Microsoft Visual Studio kein remote development unterstützt, haben wir uns dazu Entschieden uns unabhängig, mithilfe von Cmake, zu machen. \\
+Die Cmake Migration gepaart mit fehlender Erfahrungen der Teilnehmer, führte unweigerlich, dass die \emph{CmakeLists.txt}, förmlich zugemüllt wurde, bei welchen erheblicher Aufwand eingesetzt werden musste, diesen wieder zu säubern und sauber zu halten.
+
+\subsubsection{Erfolge}
+
+Die Migration von Cmake hatte sich allerdings bewährt und eröffnete uns die Möglichkeit sogar auf Linux zu entwickeln.
+Doch viel wichtiger war die Möglichkeit andere IDEs zu nutzen und somit remote zu entwicklen, sowie jeder es sich wünschte.
+Während der eine seine Präferenz bei VS-code hatte, haben andere Clion genutzt und profiterten des sehr gut funktioniernden remote-development Funktionalität.
+\\
+Weiterhin zu hervorheben ist der Ablauf unserer Entwicklung. Wöchentliche Meetings, bei welchen unser Aktueller Stand, Probleme, und Erfolge untereinander geteilt wurden, führten zur hohen Motivationen und vor allem Spaß beim Projekt.
+Benötigte Reviews auf Pull-Request halfen Wissen über Änderung zu Teilen, und einen schöneren coding-Style einzuhalten.
+\\
+Und nun zum wichtigsten punkt: \\
+Spaß\\
+Tatsächlich sehen wir den Spaß Faktor als größten Erfolg bei diesem Projekt. Das hart erkämpfte Wissen über die letzten Semester, hat nun endlich seine Früchte tragen können.
+Diskussionen über die das wie und  warum halfen mit guter Laune am Ball zu bleiben und Herzblut in das Projekt reinzustecken.
+
+Performance improvment
+
+\subsubsection{Learnings}
+In diesem Projekt haben wir gelernt was die Möglichkeiten und Limitationen der Parallelisierung sind.
+Praktisch konnten wir an erster Hand erleben was die Vorteile welcher Parallelisierungsart sind und in welchen Situationen was anzuwenden ist.
+Dementsprechend lernten wir auch die Schwierigkeiten von Parallelisierung kennen und die Kosten-/Nutzen- Rechnung für parallele Projekte.
+
+Bei OpenMp hatten wir uns gedanklich damit ausseinander gesetzt wie feingranular die Threadaufteilung aussehen musste und in betracht ziehen wie Stark wir bereit sind unser System auszulasten. \\
+MPI hat uns verdeutlicht, Grobgranularer zu denken und uns beigebracht wie die Lastverteilung auf Clustersystemen realisiert werden kann.
+
+Cuda und die Graphikkartenprogrammierung brachte uns neue bisher unereichbare Möglichkeiten der Parallelisierung näher.
+Von nette Komponente fürs Gaming entwickelte sich unsere Ansicht auf die Grafikkarte als Erweiterung des Systems zur bewältigung von Berechnungen immens vielen Daten.
+Dabei musste viel neues Wissen unter betracht gezogen werden, wie z.B. die Architektur einer GPU und den mitkommenden Patterns.
+
+\subsubsection{Danksagung}
+
+Hier möchten wir uns noch rechtherzlich unseren Dank an Marco Fehrenbach, unseren Dozenten, ausdrücken. Das Projekt GameOfLife wurde im Rahmen der Veranstaltung \emph{Parallel Computing} erstellt.
+Parallel Computing konnte längere Zeit an unserer Hochschule, der HTWG, aufgrund Dozentenmangel, nicht angeboten werden. \\
+Erst durch abschließen des Projektes realisierten wir den Nutzen des gelernten und was wir denn verpasst hätten, hätte es diese Veranstaltung nicht gegeben.
+Marco Fehrenbach hat zuverlässig interaktive Vorlesungen gehalten und beziehte sich nicht auf reinen, faden Frontalunterricht. \\
+Viel Mühe und Zeit wurde investiert uns die Konzepte der Parallelisierung vorzubereiten und beizubringen.
+Dieser Paragraph soll ausdrücken, dass dies Gesehen und vor allem wertgeschätzt worden ist.
+
 
 \subsection{Ausblick}
 Es gibt noch einige weitere Möglichkeiten, das Programm effizienter zu gestalten.
@@ -68,44 +137,40 @@ Diese zwei Optimierungen können kombiniert werden um dem Prozess und der GPU nu
 
 \subsubsection{Profiler}
 Unter den Umständen von noch zu verteilenden Kapazitäten, hätten wir ebenfalls gewollt einen Profiler zu nutzen.
-Ein CPP profiler hängt sich an einem Programm dazu und ermöglicht das Laufzeitverhalten eines Programms besser nachzuvollziehen.
+Ein C++ profiler hängt sich an einem Programm dazu und ermöglicht das Laufzeitverhalten eines Programms besser nachzuvollziehen.
 Dadurch hätten wir faktenbasiert den ist Zustand unseres Projektes zusammen mit, Speicheranalyse und vor allem Call Graphs.
-Großes Interese gab aus vor allem beim Flame graphs.
+Großes Interese gab es vor allem beim Flame graphs.
 Ein Flame graph gibt schön und übersichtlich an, wie viel Zeit in welcher Funktion verbracht worden ist.
 Dies hilft es Entwicklern ein neuen Blickwinkeln der Laufzeit der Codes zu kriegen und unbekannte Optimierungsmöglichkeiten zu ergreifen.
 
-\subsubsection{Proof of Concept: MPI-Misserfolg}
-
-Wie bereits in den Designentscheidungen angedeutet, war Ursprünglich vorgesehen, di ebestehende MPI-Implementierung über ein VPN auf mehrere physische Rechner zu verteilen, um deren praktischen Nutzen im Projektkontext zu demonstieren.
-Hierzu stelle Arthur den Zugang zu einem VPN seines Heimnetzes zur Verfügung, wodurich eine direkte IP-basierte Kommunikatio zwsichen den beteiligten Windows-Systemen  möglich war.
-
-Nach erfolgreicher Verbindung wurden zunächst gundlegende Netzwerkprüfungen durchgeführt.
-Die betieligten Rechnen konnten sich gegenseitig per \emph{ping} erreichen und auch TCP-Verbindungen über das VPN waren prinzipiell möglich. Dies war allerdings erst möglich nachdem die Windows-Firewall ausgeschlatet wurde.
-Auf allen Systemen wurde MS-MPI installiert und der zugehörige \emph{smpd}-Deamon manuell(mit Administratoren-rechten)gestartet, welcher für den Remote-Start von MPI-Prozessen zuständig ist.
-Zusätzlich wurden statissche Einträge in der \emph{hosts}-Datei konfiguriert, um eine zuverlässige Namensauflösung unabhängig von DNS zu gewährleisten.
-
-Trotz erreichbarem Netzwerk, offenem Standport des \emph{smpd}-Diensts und deaktivierter Windows-Firewall schlugen alle Versuche fehl, einen MPI Prozess remote zu starten.
-Die Fehlermeldung \emph{``Access is denied (errno 5)''} deutete auf einen Authenfizierungsproblem beim Remote-Prozessstart hin.
-Dieses Verhalten ist ein bekanntes Problem von MS-MPI in sogenannten Workgroup-Umgebungen, da der Remote-Start von Prozessen unter Windows eine gü'ültige Bentzerordung und entsprechende Sicherheitskontexte erfordert-
-
-Im weiteren Verlauf wurden mehrer Lösungsansätze evaluiert, darunter unterschiedliche Startmode des \emph{smpd}-Deamon, explezite Portbindungen, manuelle Tests der TCP-Erreichbarkeit sowie die Verweundung explizitier Rechnernamen statt Alias-Einträgen.
-Alle diese Maßnahmen bestätigten, dass das zugrunde liegende Problem nciht in der Netzwerkverbindung selbst, sondern in der Windows-internen Authentifizierung und Rechtevergabe lag.
-
-Eine robuste Lösung hätte entweder identische Benutzerkonten mit identischen Passwörtern auf allen beteiligten Systemen erfordert.
-
-Aus diesem Grund wurde enthscieden, den Ansatz eines verteilten MPI-Betriebs über ein VPN nicht weiter zu verfolgen.
-Die vorhandene MPI-Impelentierung verbleibt als lokale Parallelisierungsoption im Projekt, während der Fokus auf der funtionalen Korrektheit sowie der Performance der Cuda- und OpenMP-Implementierung liegt.
-Diese Entscheidung erlaubt eine klare Abgrenzung zwischen konzeptuionelller MPI-Unterstützung und praktischer Umsetzbarkeit unter realistische Projektbedingungen.
 
 \subsubsection{Blocksize}
 
 Für den CUDA Kernel wurde ein Blockkonfiguration von 16x16 Threads gewählt, was insgesamt 256 pro Blcok entspricht und damit ein Vielfaches der Warp-Größe (32) bildet.
 Diese Konfiguration ist in vielen CUDA Beispieln als praxisnaher Ausgangspunkt verbreitet und liefert in der Regel eine solidge Auslastung, ohne die Hardwaregrenzen für Threads pro Blcok zu berühren.
-Eine alternative Wahl wie 32x8 kann in manchen Fällen bessere SPeicherzugriffsmuster ermöglichen, wurde jedoch aus Zeitgründen nicht mehr experimentell untersucht.\\
-Um doe Blockgröße systematisch zu evaluieren, kann die Kernel-Launch-Konfiguration als Parameter variiert werden und für jede Variante die Laufzeit gemessen werden. Hierzu werden mehrere Warmup-Iterationen, um Initialisierungseffekte zu vermeiden, und anschließend eine feste Anzahl Iterationen gemittelt. Ergänzend kann ein GPU Profiler wie Nsight Compute oder Nsight Systems eingesetzt werden, um Kennzahlen wie Occupancy, globale Speichertransaktionen und Warp Divergence zu analyssieren.
+Eine alternative Wahl wie 32x8 kann in manchen Fällen bessere Speicherzugriffsmuster ermöglichen, wurde jedoch aus Zeitgründen nicht mehr experimentell untersucht.\\
+Um die Blockgröße systematisch zu evaluieren, kann die Kernel-Launch-Konfiguration als Parameter variiert werden und für jede Variante die Laufzeit gemessen werden. Hierzu werden mehrere Warmup-Iterationen, um Initialisierungseffekte zu vermeiden, und anschließend eine feste Anzahl Iterationen gemittelt. Ergänzend kann ein GPU Profiler wie Nsight Compute oder Nsight Systems eingesetzt werden, um Kennzahlen wie Occupancy, globale Speichertransaktionen und Warp Divergence zu analyssieren.
 Auf Basis dieser Messwerte lässt sich beurteilen, ob eine abweichende Blockwahl verbessert oder globalen Speicherzugriff stärker koalesziert und damit die Gesamtlaufzeit reduziert.
 
+\subsubsection{Proof of Concept: MPI-Misserfolg}
 
-\printbibliography
+Wie bereits in den Designentscheidungen angedeutet, war Ursprünglich vorgesehen, die bestehende MPI-Implementierung über ein VPN auf mehrere physische Rechner zu verteilen, um deren praktischen Nutzen im Projektkontext zu demonstieren.
+Hierzu stellte Arthur den Zugang zu einem VPN seines Heimnetzes zur Verfügung, wodurich eine direkte IP-basierte Kommunikation zwsichen den beteiligten Windows-Systemen möglich war.
 
-%TODO: lowest priority: async gpu
+Nach erfolgreicher Verbindung wurden zunächst gundlegende Netzwerkprüfungen durchgeführt.
+Die beteiligten Rechnen konnten sich gegenseitig per \emph{ping} erreichen und auch TCP-Verbindungen über das VPN waren prinzipiell möglich (Dies war allerdings erst möglich nachdem die Windows-Firewall ausgeschlatet wurde).
+Auf allen Systemen wurde MS-MPI installiert und der zugehörige \emph{smpd}-Deamon manuell(mit Administratoren-rechten)gestartet, welcher für den Remote-Start von MPI-Prozessen zuständig ist.
+Zusätzlich wurden statissche Einträge in der \emph{hosts}-Datei konfiguriert, um eine zuverlässige Namensauflösung unabhängig von DNS zu gewährleisten.
+
+Trotz erreichbarem Netzwerk, offenem Standport des \emph{smpd}-Diensts und deaktivierter Windows-Firewall schlugen alle Versuche fehl, einen MPI Prozess remote zu starten.
+Die Fehlermeldung \emph{``Access is denied (errno 5)''} deutete auf einen Authenfizierungsproblem beim Remote-Prozessstart hin.
+Dieses Verhalten ist ein bekanntes Problem von MS-MPI in sogenannten Workgroup-Umgebungen, da der Remote-Start von Prozessen unter Windows eine gültige Benutzerordung und entsprechende Sicherheitskontexte erfordert.
+
+Im weiteren Verlauf wurden mehrer Lösungsansätze evaluiert, darunter unterschiedliche Startmode des \emph{smpd}-Deamon, explizite Portbindungen, manuelle Tests der TCP-Erreichbarkeit sowie die Verweundung explizitier Rechnernamen statt Alias-Einträgen.
+Alle diese Maßnahmen bestätigten, dass das zugrunde liegende Problem nicht in der Netzwerkverbindung selbst, sondern in der Windows-internen Authentifizierung und Rechtevergabe lag.
+
+Eine robuste Lösung hätte entweder identische Benutzerkonten mit identischen Passwörtern auf allen beteiligten Systemen erfordert.
+
+Aus diesem Grund wurde entschieden wir uns, den Ansatz eines verteilten MPI-Betriebs über ein VPN nicht weiter zu verfolgen.
+Die vorhandene MPI-Impelentierung verbleibt als lokale Parallelisierungsoption im Projekt, während der Fokus auf der funtionalen Korrektheit sowie der Performance der Cuda- und OpenMP-Implementierung liegt.
+

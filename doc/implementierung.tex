@@ -53,7 +53,7 @@ Außerdem, wird der Rendering Library eine Funktion übergenen, welche in regelm
 Falls die Visualisierung deaktiviert ist, wird die Simulation in einer Schleife ausgeführt.
 Die Berechnung der nächsten Generation erfolgt in mehreren Schritten.
 Die Berechnung einer Zelle hängt von ihrem aktuellen Zustand und dem Zustand ihrer Nachbarn ab.
-Dadurch ist es nicht möglich eine Zelle nach dem anderen zu berechnen ohne dass sich die Berechnungen gegenseitig beeinflussen.
+Dadurch ist es nicht möglich eine Zelle nach der anderen zu berechnen ohne dass sich die Berechnungen gegenseitig beeinflussen.
 Um dieses Problem zu lösen, wird die neue Generation in einem separaten Board gespeichert und nach der Berechnung mit dem aktuellen Board ausgetauscht.
 Bei der Berechnung wird unterschieden, ob das Programm mit einem Prozess gestartet wurde oder ob eine Parallelisierung mit MPI verwendet wird.
 Um, trotz der Differenzierung, den Code übersichtlich zu halten, wurden die gemeinsamen Teile der Berechnung in Funktionen ausgelagert.
@@ -76,6 +76,7 @@ Diese Indizes beziehen sich auf das Feld mit dem erweiterten Rand.
 Außerdem erhält die Funktion einen Zeiger auf den Allozierten Speicherbereich, in welchem das Snipped gespeichert werden soll.
 In dieser Funktion, muss darauf geachtet werden, dass die Indizes korrekt berechnet werden.
 Wenn das Snipped am Rand des Spielfelds liegt, müssen die Zellen der gegenüberliegenden Ränder kopiert werden, um das zirkuläre Feld zu gewährleisten.
+%TODO: vieleicht c und cols noch beschreiben
 Die Umwandlung der Indizes des erweiterten Boards in die Indizes des originalen Boards erfolgt durch diese Formel: $(c \% cols + cols) \% cols$.
 Das zweifache Modulo stellt sicher, dass negative Indizes korrekt umgewandelt werden.
 
@@ -105,7 +106,7 @@ kernel<<<numBlocks, threadsPerBlock>>>(gpu_board_snipped, cols, gpu_out, inner_c
 \end{center}
 
 Der Kernel berechnet den neuen Zustand jeder Zelle im Snipped basierend auf den Regeln des Game of Life.
-Nachdem der Kernel die Berechnung abgeschlossen hat, werden die Daten des neuen Snippeds zurück in den CPU Speicher kopiert.
+Nachdem der Kernel die Berechnung abgeschlossen hat, werden die Daten des neuen Snippeds zurück in den CPU Speicher (RAM) kopiert.
 
 Nachdem die Berechnung der nächsten Generation abgeschlossen ist, wird der gesamte neue Zustand des Felds in das Hauptboard übernommen.
 
@@ -150,9 +151,9 @@ static void callMPI(int ret, std::string_view context)
   \captionof{listing}{Wrapper Funktion für MPI-Funktionsaufrufe}\label{code:Wrapper_Funktion_für_MPI-Funktionsaufrufe}
 \end{center}
 
-\subsubsection{Master Prokess}
+\subsubsection{Master Prozess}
 Der Master Prozess ist der Koordinator der Berechnung.
-Er teilt das Board in chunks auf und sendet diese an die Worker Prozesse zur berechnung.
+Er teilt das Board in chunks auf und sendet diese an die Worker Prozesse zur Berechnung.
 Der Master Prozess ist der Prozess, welcher die höchste Prozessnummer von MPI zugewiesen bekommt.
 
 Als erstes, muss das Board in Chunks aufgeteilt werden.
@@ -179,7 +180,7 @@ for (std::uint32_t test_num_proc_h = 1; test_num_proc_h <= num_procs / 2; test_n
 
 Anschließend, kann der GameState initialisiert werden und die Berechnung des nächsten Generation beginnen.
 Um jedem Worker Prozess sein zugehöriges Snippet zu senden, wir eine zweifach verschachtelte vorschleife benutzt(\cref{code:Schleife_zur_Generierung_der_Snippets}).
-aus den beiden Laufindize der For-Schleifen lassen sich die Startindize des aktuellen Chunks berechnen.
+Aus den beiden Laufindize der For-Schleifen lassen sich die Startindize des aktuellen Chunks berechnen.
 Da zur berechnung der nächsten generation des Chunks das zugehörige Snippet bestimmt werden muss, muss das Boardsnipped mit den Chunkdimensionen + 2 erstellt werden.
 \begin{center}
   \begin{codeblock}
@@ -206,13 +207,13 @@ for (int32_t proc_h = 0; proc_h < num_proc_h; ++proc_h)
 
 Anschließend wird die \nameref{section:create_board_snipped} Methode aufgerufen um das korrekte Snippet zu erhalten.
 Nun wird dieses Snippet per MPI an den korrekten Worker Prozess gesendet.
-Da MIP nur eindimensionale Arrays senden kann, müssen zuerst die Dimensionen gesendet werden und danach das Snippet.
+Da MPI nur eindimensionale Arrays senden kann, müssen zuerst die Dimensionen gesendet werden und danach das Snippet.
 Wenn das aktuelle Snippet zum Master Prozess gehört, wird die nächste Generation vom Prozess selber gerechnet und nicht per MPI versendet.
 
 Der Standard ist, dass der Master Prozess der Prozess null ist, und somit unabhängig der Prozesszahl immer die gleiche Nummer besitzt.
 In diesem Programm, wird dies konvention gebrochen, um eine höhere Performance zu erreichen.
 Der Master Prozess, berechnet selber einen Chunk der nächsten Generation.
-Wenn der Master Prozess der nullte Prozess ist, ist die erste Iteration der For-Schleofen der Master Prozess selbst.
+Wenn der Master Prozess der nullte Prozess ist, ist die erste Iteration der For-Schleifen der Master Prozess selbst.
 Somit berechnet er seinen Chunk, bevor er den Worker Prozessen ihr Snipped zusendet.
 Dies führt dazu, dass die Berechnung des Master Chunks seriell zur berchnung der Workerchunks stattfindet.
 Um dies zu vermeiden, hat der Master Prozess die höchte ID und ist somit dynamisch.

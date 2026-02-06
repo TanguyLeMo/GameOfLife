@@ -188,6 +188,8 @@ Dabei werden die folgenden Varianten miteinander verglichen:
     \item \textbf{CUDA-GPU-Implementierung:} Eine Implementierung mit GPU-Beschleunigung mittels CUDA für die Berechnung auf der Grafikeinheit.
 \end{itemize}
 
+Zu beachten ist, dass die Vorherige Implementierung mit integrierst ist. Zum Beispiel beinhaltet MPI die implementierung mitsamt OpenMp, oder Cuda auch MPI mitbeinhaltet.
+
 \subsection{Ergebnisse}
 
 Die durchgeführten Messungen zeigen, wie die Laufzeit einer einzelnen Generation mit steigender Spielfeldgröße zunimmt.
@@ -197,15 +199,14 @@ Besonders interessant ist die Beobachtung, dass die verschiedenen Implementierun
 Während die serielle Variante bei großen Spielfeldern schnell an ihre Grenzen stößt, zeigen die parallelen Implementierungen bessere Skalierungseigenschaften, erfordern aber auch einen gewissen Overhead für Kommunikation und Synchronisation.
 
 Die GPU-beschleunigte Variante zeigt insbesondere bei großen Spielfeldern erhebliche Leistungsvorteile, da die Parallelisierungsmöglichkeiten auf GPU-Hardware optimal genutzt werden können.
-Bei der Verwendung der GPU müssen jedoch alle Daten zwischen CPU und GPU hin- und herkopiert werden, was bei großen Datenmengen einen nicht unerheblichen Overhead verursacht.
+Bei der Verwendung der GPU müssen jedoch alle Daten zwischen CPU und GPU hin- und herkopiert werden, was bei großen Datenmengen einen gewissen Overhead verursacht.
 Dieser Overhead ist besonders bei kleineren Spielfeldgrößen signifikant, da hier das Verhältnis zwischen Datenübertragungszeit und Berechnungszeit ungünstig ist.
 Mit zunehmender Spielfeldgröße steigt die Berechnungszeit überproportional zur Übertragungszeit an, wodurch der relative Anteil des Kopier-Overheads abnimmt und die GPU-Beschleunigung stärker zum Tragen kommt.
 Dies erklärt, warum die GPU-Implementierung mit zunehmender Problemgröße besseren Speedup gegenüber den CPU-basierten Implementierungen liefert.
 Unterhalb dieser Schwelle kann der aufwand der Implementierung und der Overhead durch Datentransfers die Vorteile der massiven Parallelisierung zunichtemachen oder sogar zu einer Verschlechterung der Performance führen.
-
 In \cref{fig:Laufzeiten_Alle_Systeme} ist der Laufzeitvergleich der verschiedenen Implementierungsvarianten über alle Testsysteme hinweg dargestellt.
 
-\begin{figure}
+\begin{figure}[H]
     \centering
     \begin{subfigure}[b]{0.48\textwidth}
         \centering

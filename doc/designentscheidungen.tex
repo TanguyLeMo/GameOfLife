@@ -1,9 +1,9 @@
 \section{Designentscheidungen}
 
-In diesem Kapitel geht um welche und warum diese Designentscheidungen die getroffen wurden. Wir gehen, aus einer Abstrakten sicht von Grobgranularen Ansicht, des Prozess-Management bishin zum in das Feingranularsten der Parallelisierung der einzelnen Zellberechnung.
+In diesem Kapitel werden die getroffenen Designentscheidungen ssowie deren Begründungen erläutert. Dabei bewegen wir uns aus einer abstrakten, grobgranularer Betrachtung des Prozessmanagements schrittweise hin zur feingranularen Parallelisierung der einzelnen Zellberechnung.
 \subsection{MPI}
 
-Während der Implementierung von MPI sind mehrere Fragestellungen aufgekommen, die uns die Sinnhaftigkeit und Effizienz der MPI EInsatzes kritisch hinterfragen ließen:
+Während der Implementierung von MPI sind mehrere Fragestellungen aufgekommen, die uns die Sinnhaftigkeit und Effizienz des MPI EInsatzes kritisch hinterfragen ließen:
 \begin{itemize}
     \item Was ist die richtige MPI-prozess-Anzahl?
     \item Ist MPI für unseren use-case passend?
@@ -83,7 +83,7 @@ Zusätzliche erschweren moderen CPU Architekturen die theoretische optimale Wahl
 Unterschiedliche Kernarten wie Performance und Efficiency Kerne  , Hyperthreading sowie verschiedene Cache Ebenen beeinflusen die tatsächliche Parallelisierbarkeit erheblich.
 
 Zusammenfassen sollte die Anzahl der MPI Prozesse in der Regel nahe an der phyisschen Kerne liegen (ohne die Hyperthreading Kerne zu beachten).
-Im Allgemeinem, ist als general rule-of-thumb die Anzhal Kerne - 1 als orientierung für MPI prozesse zu nehmen.
+Im Allgemeinem, sind wir der Meinung die Anzhal Kerne - 1 als orientierung für MPI, ein Sweetspot ergibt.
 Eine deutlich höhere Prozesszahl führt dementsprechend nicht zu besser, im gegenteil eher zur schlechteren Performance.
 MPI's schlechtes Verhalten auf ein-Prozessor(multi-core)-systeme  lässt sich auch durch den Use-case von MPI begründen...
 
@@ -92,17 +92,18 @@ Bevor über die Sinnhaftigkeit der Anwendung von MPI in unserem Falle diskutiert
 MPI ist eine standardisierte Bibliotheksspezifikation für den Nachrichtenaustausch zwischen Prozessen, die leistungsfähige parallele und verteile Programme auf Clustern und Supercomputern ermöglicht.\cite{mpi}.
 Dementsprechend ergibt sich aus Beschreibung ein klares Muster in welchen Richtung sich MPI orientiert: \emph{Cluster und Supercomputern}.
 Nun auch wenn unsere privaten System uns allen sehr ans Herz gewachsen sind, lässt sich leider sagen, dass diese sich nicht als Supercomputer klassifizieren.
-GameOfLife orientiert sich auf Endconsumer-Hardware und als Projekt der Parallelisierbarkeit. Um das Arbeitspensum zu ordentlich zu verteilen, mangelt es uns diesbezüglich an der Hardware-Rahmen-Umgebung.
+Unser GameOfLife orientiert sich auf Endconsumer-Hardware und als Projekt der Parallelisierbarkeit. Um das Arbeitspensum ordentlich zu verteilen, mangelt es uns diesbezüglich an der Hardware-Rahmen-Umgebung.
 Dementsprechend lässt sich tatsächlich schließen, dass der Einsatz von MPI in unserem Fall an unserem Ziel vorbeischießt.
 
-Zukünftig werden wir uns bei dem executen unseren Prozesses dafür entscheiden, die Prozessanzahl auf 1 zu stellen. \\
+Zukünftig werden wir uns demenstprechend bei dem executen unseres Programms dafür entscheiden, die Prozessanzahl auf 1 zu stellen. \\
 In Betracht unserer zusätzliche Implementierung von OpenMP, macht MPI auf einzelnen nicht Cluster Systemen noch deutlich weniger Sinn. OpenMPs deutliche, leichtere, schnellere und feingranularere Parralelisierung, die in unserem Use-Case besser geeignet ist.
-MPI hat seine Existenzberechtigung im Kontext von Cluster-Systemen.
+MPI hat ganz klar seine Existenzberechtigung im Kontext von Cluster-Systemen.
 Unter der Annahme, dass uns ein Mehr-System-Cluster zu Verfügung stände, würden wir Argumentieren, die MPI Prozessanzahl \emph{N} gleich die Anzahl Rechner, zu stellen da OpenMP sich optimal für die Kernauslastung kümmern kann, während MPI die Clusterverteilung handhabt.
 
 \subsubsection{Proof-of-Concept: Welche Infrastruktur wäre für ein verteilten Betrieb erforderlich?}
 
-Nun einfach zu sagen, "nö geht nicht" wäre doch ein Ticken zu leicht. Deswegen entscheiden wir uns dazu noch zu Bestimmen was denn fehlen würde unsere Privaten rechnen und Endconsumer-Hardware zu Clustern umzufunktionieren.
+Nun einfach zu sagen, "nö geht nicht" wäre doch ein Ticken zu leicht... \\
+demenstprechend haben wir uns darber Gedanken gemacht, was wir denn noch bräuchten für ein funtionierendes MPI-cluster?
 Dabei ist die Antwort relativ leicht und überschaubar:
 \begin{verbatim}
     Ein gemeinsames Netzwerk
@@ -116,8 +117,8 @@ Wenn es doch bloß eine virtuelle Möglichkeit gäbe virtuelle Netzwerke über d
 \subsection{OpenMP}
 
 OpenMP orientiert sich zur Parallelisierung von Berechnungsprozessen. Typischer weiße werden diese auf große For schleifen angewendet.
-Der große Vorteil, den OpenMP im gegenzug zu MPI bietet, sind die erzeugten Threads im Gegenzug zu den Erzeugten Prozessen.
-Die Vorteile gegenüber ganzen Prozessen, ist der gemeinsamer Heapspeicher der untereinander geteilt wird (ergo einfacherer Speicheraustausch), Leichtgewichtigkeit (ergo, schenellerer Kontextwechsel und start/beendigung).
+Der große Vorteil, den OpenMP im gegenzug zu MPI bietet, sind die erzeugten Threads anstelle von Prozessen.
+Die Vorteile gegenüber ganzen Prozessen, ist der gemeinsamer Heapspeicher der untereinander geteilt wird (ergo einfacherer Speicheraustausch), Leichtgewichtigkeit (ergo, schnellerer Kontextwechsel und start/beendigung).
 Das Prinzip und Anwendungsgebiet von Threads an sich eignet sich eben genau für lokale Systeme und somit unseren Use-Case.
 
 Am Anfang hatte sich OpenMP für die Parallelisierung der Bererchnung zur neuen Generation geeignet.
@@ -151,13 +152,12 @@ Kurz gefasst:
     N < Anzahl Kerne : Keine volle Auslastung der Resourcen.
 \end{verbatim}
 }
-Durch den ausschlaggebenden Unterschied von Threads zu Prozessen haben wir allerdings den Vorteil eines deutlich geringeren Overhead.
-Der Overhead vernachlässigen und den Standard von OpenMP bei der Prozessanzahl, welches so viele Threads kreiert wie es Kerne gibt (mit Hyperthreading kerne gezählt), freien Lauf geben.
-
-Dies ist der Haupteinsatz von OpenMP in unserem Projekt des Game Of Life.
-Weiterführend ergab sich der Einsatz von OpenMP beim initialisieren des Spielfelder, da diese bereits als For-Schleifen implementiert worden sind und dementsprechend sehr leicht zu erweiterten.
-Dies führte zu einem kleinen Speedboost ohne hohe Kosten der Entwicklingsanstrengungen.
-
+Durch den grundlegenden Unterschied zwischen Threads und Prozessen ergibt sich bei der Verweundung von Threads ein deutlich geringerer Overhead.
+Daher konnten wir diesen Aspekt weitgehend vernachlässigen und uns auf das Standardverhalten von OpenMP verlassen. 
+OpenMP erzeugt dabei automaitsch so viele Threads, wie logische Kerne Vorhanden sind, einschließlich der durch Hyperthreading bereitsgestellten Einheiten.\\
+Dies stellt den zentralen Einsatzzweck von OpenMP in userem Game-of-LifeProjekt dar.
+Zusätzlich bot sich OpenMP bei der Initialisierung des SPielfeldes an, da diese bereits in Form von For-Schleifen impelmentiert war und sich daher mit geringem Aufwand parallelisieren ließ.
+Auf diese Weise konnte ein kleiner geschwindigkeitsgewin erzeilt werden, ohne dass ein nennenswerter zusätzlicher Entwicklungsaufwand erfolderlich war.
 
 
 \subsection{Cuda}
@@ -167,21 +167,22 @@ Cuda bietet sich als Framework für typischer Weise die Sprachen C / C++ an. Bei
 \subsubsection{API behaviour}
 
 Die Grundidee der Implementierung war die nutzung und Implementierung der Grafikkartenaspekte voneinander zu trennen.
-Hierführ haben wir eine Hilfsklasse erstellt. Von außen muss man dementsprechend, für die Berechnung des Board (snippets bei mehrprozessiger Ausführung), nur ein Objekt mitgeben kreierung und die calculate\_board\_snipped methode aufrufen.
+Hierführ haben wir eine Hilfsklasse erstellt. Von außen muss man dementsprechend, für die Berechnung des Board (snippets bei mehrprozessiger Ausführung), nur ein Objekt mitgeben und die calculate\_board\_snipped methode aufrufen.
 
-Diskutabel, ist unsere Verwendeung des ausgabe Parameter emph{out}:
+Diskutabel, ist unsere Verwendeung des ausgabe Parameter \emph{out}:
 \begin{codeblock}
 void GpuHandler::calculate_snipped(std::vector<unsigned char> &out,
 const std::vector<unsigned char> &board_snipped) const
 \end{codeblock}
 
-Obwohl dies gegen die objekt orientierte Norm und den modernen C++ stils haben wir uns doch dafür entschieden.
-Grund dafür ist, die Frequenz mit welcher calculate\_snipped aufgeruffen wird, gepaart mit dem Misstrauen der C++ RVO (Return Value Optimization).
-Das Risiko mit dem Returnvalue, welches innerhalb von der Funktion mit dem Keyboard \emph{return} gekennzeichnet wird, ist ein Deep-copy des Vektors zu kreieren, welches bei großen Instanzen viel Laufzeit kostet (Allokation).
-Um Performance sicher gewährleisten zu können, haben wir uns deswegen gegen \emph{return} entschieden und der Function calculate\_snipped ein out paramter mitzugeben.
+Obwohl diesees Vorgehen von gängigne objektorientierten Konventionen und modernen C++-Stilrichtlinien abweicht, haben wir uns bewusst dafür entschieden.
+Ausschalggebend war die hohe Auffruffrequemz der Funktion \emph{calculate\_snipped} in Kombination einem gewissen Misstrauen gegenüber der Zuverlässigkeit der Return Value Optimization (RVO) in allen Szenarien.
+Beim Zurückgeben eines Vektors über das Schlüsselwort \emph{return} besteht das Risiko, dass ein Deep Copy entsteht. Insbesondere bei großen Datenstrukturen kann dies zu zusätzlicher Allokation und damit zu spürbaren Laufzeitkosten führen.
+Um die Performance zuverlässig sicherzustellen, haben wir daher auf einen Rückgabewert verzichtet un der Funtkion \emph{calculate\_snipped} stattdessen einen Out-Parameter übergeben, in den das Ergebnis direkt geschrieben wird. Dadurch lassen sich unnötige Kopien und Speicherallokation vermeiden.
+
 
 \subsubsection{RAII für GPU Recoursen}
-Beim RAII (Resource Acquisition Is Initialization) bezeichnet eine verbreitete Programmiertechnik zur Verwaltung von Ressourcen, welches vor allem Bekannt ist im Kontext von C++.\cite{RAII}
+RAII (Resource Acquisition Is Initialization) bezeichnet eine verbreitete Programmiertechnik zur Verwaltung von Ressourcen, welches vor allem Bekannt ist im Kontext von C++.\cite{RAII}
 Dieses Programmierparadigma ist weit verbreitet weil es Resourcen sicher handhabt. Die Konkrete Implementierung erkennt man Anhand des Kon- und Destruktor:
 
 \begin{codeblock}
@@ -203,9 +204,9 @@ gpu_board_snipped(nullptr),               gpu_out(nullptr)
     std::cout << "gpu_board_snipped failed\n";
 }
 \end{codeblock}
-Dies ist Sinnvoll, da wir durch CudaMalloc und cudaFree Risiken von Speicherleaks haben (wie bei der klassischen handhabung mit Malloc / free).
-Dank des CPP, können wir nun elegant bei Entweichen des scopes (der GpuHandler instanz) uns auf den automatisierten aufgerufenen Kontruktor verlassen und darüber keine Gedanken mehr machen müssen.
 
+Dies ist Sinnvoll, da wir durch CudaMalloc und cudaFree Risiken von Speicherleaks, auf der GPU/Vram, haben (wie bei der klassischen handhabung mit Malloc / free auf dem CPU-RAM).
+Dank des CPP, können wir nun elegant bei Entweichen des scopes (der GpuHandler instanz) uns auf den automatisierten aufgerufenen Kontruktor verlassen und darüber keine Gedanken mehr machen müssen.
 
 \subsubsection{callCuda}
 
@@ -216,7 +217,6 @@ callCUDA ermöglicht es uns dementsprechend übersichtlicher Cudafunktionien zu 
 \begin{codeblock}
 callCUDA(cudaMalloc(&gpu_board_snipped, board_size ), "malloc gpu_board_snippet failed");
 \end{codeblock}
-
 
 \subsubsection{Kernel-Parameter}
 Bevor der Kernel aufgerufen und angewendet werden kann müssen Blockgröße und threadanzahl (pro Block) bestimmt werden.
@@ -229,16 +229,19 @@ Bevor der Kernel aufgerufen und angewendet werden kann müssen Blockgröße und 
     \end{codeblock}
 \end{center}
 
-Wie oben bereits beschrieben hängen beide Abhängigkeiten (Threadanzahl und Block-Größe) so voneinander ab, dass beide miteinander Multipliziert die Anzahl Threads angegeben sollen.
-Wir haben uns dazu entschieden, für jeden Zellzuständ den wir auf dem Board haben ein eigenen Thread kreieren, damit parralel für jeden bestimmbar ist.
-Da man über die Anzahl der Threads mehr Manipulationsmöglichkeiten auf die Grafikkarte hat, haben wir uns dazu entschieden die Anzahl Blocks davon abhängig zu machen.
-Wir haben uns für eine Blockgröße von 16x16 entschieden.
-Nun Warum 16x16? \\
-Laut der Cuda Best practices Guide sollte man sich versichen, dass die Blockgröße ein vielfaches von 32 ist. Dies dient der Optimalen ausnutzung der Warps. \cite[Section~10.3, Thread and Block Heuristics]{cuda_best_practices}
-
-Bei der auswahl von 16x16 hatte man sich aus der Sicherheit und der Demuht unseres Unwissens an empfehlungen von der Seite von Nvidia gehalten. \cite{cuda_c_programming_Guide}
-
-
+Wie bereits beschrieben, hängen Threadanzahl und Blockgröße direkt voneinander ab, da sich die Gesamtzahl der Thread aus dem Produkt beider Werte ergibt. 
+In userer Implementierung erhält jede Zelle des SPielfelds einen eigenen Thread, sodass die Berechnung für alle Zellen parallel erfolgen kann.
+\\
+Da sich die Gesamtzahl der Threads einfacher und feiner über die Threadkonfiguration eines Blcoks steuern kösst als über die Anzahl der Blöcke selbst, haben wir die Blockanzahl von der gewählten Blockgröße abhängig gemacht. 
+Als konkrete Konfiguration haben wir eine Blockgröße von 16 x 16 gewählt.
+\\
+Der Hintergrund dieser Entscheidung liegt in den Empfehlungen von Nvidia. Laut dem \emph{CUDA best practices Guide} sollte die Anzahl der Threads pro Block ein Vielfaches von 32 sein, um die Hardware optimal auszunutzen. 
+Dies hängt mit der internen Ausführungseinheit der GPU zusammen, den sogenannten Warps, die aus jeweils 32 Threads bestehen.
+Werden Blöcke so gewählt, dass ihre Threadanzahl ein Vielfaches von 32 ist, können die Warps vollstädnig ausgelastet werden, was zu einer effizienteren Nutzung der Rechenressourcen führt.\cite[Section 10.3 Thread and Block Heuristics]{cuda_best_practices}
+\\
+Die Konfiguration 16 x 16 = 256 Threads pro Blcok erfüllt diese Bedingung, da 256 ein Vielfaches von 32 ist.
+Zusätzlich handelt es sich um eine weit verbreitete und von Nvidia häufig empfohlene Standardkonfiguration, die auf vielen GPU-Architekturen gute Ergebnisse liefert.
+Aus Gründen der Praktikabilität und angesichts begrenzter Zeit für umfangreiche Parameterstudien haben wir uns daher für diese konservative und bewährte Einstellung entschieden. \cite{cuda_c_programming_Guide}
 
 \subsubsection{Kernel Inhalt}
 
@@ -282,10 +285,13 @@ __global__ void kernel(const unsigned char *board_snipped, uint32_t const cols, 
 }
     \end{codeblock}
 \end{center}
-Beim Inhalt der Kernels war alles der großteil relativ unkompliziert und problemlos umsetzbar.
-Nach dem bestimmen der Zelle für jeden Einzelnen Thread welches durch den BlockIdx, BlockDim und Threadindex bestimmt, wird die klassische GameOfLife Logik angewendet (nach dem Prüfen des sein, einer Randzelle)
+Beim Inhalt der Kernels war alles der großteil relativ unkompliziert und problemlos, aus der seriellen Logik umsetzbar.
+Nach dem bestimmen der Zelle für jeden Einzelnen Thread welches durch den BlockIdx, BlockDim und Threadindex bestimmt, wird die klassische GameOfLife Logik angewendet.
 Ein erwähnenswertes Detail welches wir als nette Optimierung empfunden haben, ist das \emph{\#pragma unroll} an beidem vorschleifen. Dieses "rollt", wie der Name bereits beschreibt, die Vorschleife aus.
-Dies ist eine elegante Implementierung von der Seite des Nvidia compilers. Der Start und Endwert der Schleife \emph{for (int nr = r - 1; nr <= r + 1; ++nr)} lässt sich mathematisch beschreiben mit:
+Dies ist eine elegante Implementierung von der Seite des Nvidia compilers.
+Dabei wird zur Kompilierzeit die For-Schleife betrachtet und ausgetauscht mit serieller Instruktionen des For-Schleifen-Körpers.
+Der zu hervorhebende Teil, ist wie der Compiler noch vor Laufzeit bestimmen, kann wie oft er den Körper der Vorschleife ausrollen soll:
+Der Start und Endwert der Schleife \emph{for (int nr = r - 1; nr <= r + 1; ++nr)} lässt sich mathematisch beschreiben mit:
 \[
 nr_{\text{start}} = r - 1 \\
 \]
@@ -313,25 +319,16 @@ N = 3
 führt.
 
 
-
-
-Diese Auflösung gibt dem NVCC dann die möglichkeit zu wissen wie oft die For-Schleife Iteriert schreibt diese aus.
 Der riesen Vorteil, der dadurch geboten wird, ist eine Verbesserung der Parralelisierung.
-Alle Threads innerhalb des Warps echt Parralel, da keine Laufzeit Branchentscheidungen, innerhalb der For schleife, mehr getroffen werden müssen. \\
+Alle Threads innerhalb des Warps echt Parralel, da keine Laufzeit Branchentscheidungen, innerhalb der For schleife, mehr getroffen werden müssen.
+Die Warps können somit besser intern Arbeiten und erhören das Parallele Abarbeiten.
+\\
 Innerhalb der zweiten For-Schleife haben wir allerdings ein If-Branch, der sich allerdings, durch die Grundlegende logik des Game-Of-Life nicht weiter verhindern lässt.
 
-\subsubsection{Muster und Operationen}
-Um CUDA-Programmierung effizient zu gestalten, ist es wichtig, etablierte Parallelmuster und Operationen zu nutzen.
-Die Berechnung der nächsten Generation erfolgt in ein separates Board, um Datenabhängigkeiten zu vermeiden und damit die Grundlage für Parallelisierung zu schaffen.
-
-Die Berechnung selbst basiert auf einer verschachtelten For-Schleife, bei der jede Iteration unabhängig von den anderen ist.
-Dies ermöglicht es, jede Zelle in einem eigenen Thread auszuführen.
-Hierzu wird das \emph{Loop-Based Pattern} angewendet: Die beiden For-Schleifen zur Bestimmung der Zellposition werden auf die x- und y-Koordinaten der Block- und Thread-Indizes gemappt.
-
-Da die Bestimmung des neuen Zellzustands auf den Zuständen der Nachbarzellen basiert, wird zusätzlich die \emph{Stencil-Operation} angewendet.
-Ein Stencil ist eine lokalisierte Berechnung, die einen Wert und seine räumlichen Nachbarn berücksichtigt.
-Diese räumliche Nachbarschaft ist im Game of Life entscheidend.
-
+\subsubsection{Patterns und Operationen}
+Die konkrete Implementierung des Kernels folgt zwei typischen Parallelisierungsmustern aus der CUDA-Programmierung.
+Zum einen wird ein Loop-based Pattern verwendet. Dabei werden die Iterationen einer zweidimensionalen Schleife auf die Thread- und Blockinidzes der GPU abgebildet. Jede Zelle des SPielfelds wird von genau einem Thread berechnet, wodurch sich eine natürliche und gut skalierbare Parallelisierung ergibt.
+Zum anderen basiert die eigentliche Berechnung auf einer sogennanten Stencil-Operation. Dabei wird der neue Zustand einer Zelle aus den Zusätnden ihrer \emph{direkten} Nachbarzellen bestimmt. Diese Art lokaler Nachbarschaftsberechnung ist ein klassisches Pattern in vielen numerischen Simulationen und eignet sich besonders gut für die Ausführung auf GPUs.
 
 \subsection{Optimierungen}
 
@@ -340,16 +337,22 @@ Zu end der implementiert aller Technologien waren wir nun auf der suche nach Opt
 
 \subsubsection{Datentypen}
 
-Datentypentechnisch Gab es Ursprünglich anstelle eines Arrays an Char / Bytes ein Array an Integer.
+Datentypentechnisch gab es Ursprünglich anstelle eines Arrays an Char / Bytes ein Array an Integer.
 Dementsprechend wurde für jede Zelle ein ganzer Integer kreiert. Da wir allerdings nur 2 Zustände speichern müssen (tot oder lebendig) haben wir uns dazu entschieden diesen Typ mit Bytes / Chars auszutauschen.
 Dies hatte zurfolge, dass wir erheblich weniger Speicher benötigten (um genau zu sein 4 mal so wenig), ohne feature oder weite Einbussen in kauf zu nehmen.
 
 \subsubsection{persistent Memory}
 
-Hierbei haben wir uns angeschaut wie die Speicherreservierung ausschaut.
-An diesem Zustand ist uns aufgefallen, dass wir nach jeder Generation unseren Speicher welches den aktuellen Zustand des Boards speichern, sehr viele, teure Operationen ausführen.
-
-Nun musste zu jeder Generation, zum zwischenspeichern des neuen Bretts, ein neues, gleichgroßes Array Allokiert und folgich kopiert werden. Da die hohe Frequenz, der Crux unserer Optimierung ist, führen wir genau so oft das Allokieren aus.
-Wurde Mühe Investiert den aktuellen Stand zu Optimieren.  \\
-Dabei haben wir uns entschieden, die Pointer und Speicherbereich am Anfang, bei Initialization des Spielfeldes zu reservieren. 
-Da das reservieren (durch das OS-suchen, reservieren, ..., vgl. \cite[Chapter~17]{ostep}) extremst teuer ist, konnten wir durch das verhindern des Wiederholen der selben Operationen von 10\% schnellerer Laufzeit profitieren.
+Bei der Analyse der Speicherverwaltung fiel auf, dass nach jeder Generation mehrere teure Speicheroperationen durchgeführt wurden.
+Der Speicherbereich, der den aktuellen Zustand des Spielfelds enthält, wurde pro Iteration neu allokiert und anschließend wieder freigegeben.
+\\
+Kokret wurde für jede Generation ein neuen, gleich großes Array angelegt, um den nächsten Zustand zwischenzuspeichern. 
+Anschließend wurden die Daten kopiert und der alte Speicher wieder freigegeben. 
+Da diese Operation in jeder Generatio wiederholt wurd eund die Simulationsfrequnz sehr hoch ist, fiel dies Aufwand deutlich ins Gewicht.
+\\
+Aus diesem Grund wurde die Speicherstrategie überarbeitet.
+Statt in jeder Iteration neuen Speicher anzufordern, wurden die benötigten Speicherbereiche bereits bei der Initialisierung des SPielfelds einmalig reserviert.
+Die Pointer auzf diese Bereiche bleiben während der gesamten Laufzeit gestehen und werden lediglich zwischen den Generationen ausgetauscht.
+\\
+Da Speicherreservierung auf Betriebsystemebene mit vergleichsweise hohem Aufwand verbunden sind, etwa durch das Suchen geeigneter Speicherbereiche und das Einrichten der entsprechenden Verwaltungsstruktur \cite[Chapter 17]{ostep},
+konnte durch das Vermeiden dieser wiederholten Operationen eine Laufzeitverbesserung von etwa 10\% erzielt werden.

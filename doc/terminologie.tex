@@ -5,7 +5,7 @@ Um missverständnisse im verlauf dieser Arbeit zu vermeiden, werden im folgenden
 Der Gamestate, ist die Klasse, in welcher der aktuelle Zustand der Simulation gespeichert wird. Dieser beinhaltet das Feld, die Größe des Felds und notwendige Methoden.
 
 \textbf{Zelle:}\\
-Die Zelle, ist ein einzelnes Element des Spielfelds und kann durch zwei Idize beschrieben werden.
+Die Zelle, ist ein einzelnes Element des Spielfelds und kann durch zwei Indize beschrieben werden.
 Dabei ist der erste Index immer die Reihe und der zweite Index die Spalte in der sich die Zelle befindet.
 Jede Zelle kann entweder lebendig oder tot sein.
 
@@ -27,14 +27,14 @@ Eine Generation, beschreibt einen einzelnen Zeitschritt in der Simulation. In je
 Die Nachbarn einer Zelle, sind die acht angrenzenden Zellen, welche den Zustand der Zelle in der nächsten Generation beeinflussen.
 
 \textbf{Chunk:}\\
-Ein chunk ist ein Teil des Spielfelds, welcher von einem einzelnen Prozess oder Thread bearbeitet wird.
+Ein chunk ist ein Teil des Spielfelds, welcher von einem einzelnen Prozess oder Thread bearbeitet wird.\\
 
 \textbf{Snippet:}\\
 Ein Snippet ist ein Chunk mit jeweils einer zusätzichen Reihe und Spalte um den Chunk. Dies wird benötigt, damit jede Zelle die Berechnet wird alle Nachbarn besitzt.
 
 \textbf{Prozess:}\\
 Ein Prozess ist eine eigentsändige Ausführungseinheit eines Programms mit einem eigenen virtuellen Adressraum und eigenen Systemressourcen.
-Prozesse sind voneinander isorliert und kommunizieren in dieser Arbeit hauptsächlich über explizite Nachrichtenmechanismen wie MPI.
+Prozesse sind voneinander isorliert und kommunizieren in dieser Arbeit hauptsächlich über explizite Nachrichtenmechanismen mithilfe von MPI.
 
 \textbf{Master/ Masterprozess:}\\
 Der Master oder Masterprozess, ist der Prozess, welcher die gesamte Simulation koordiniert, die Arbeit an andere Prozesse verteilt, die Ergebnisse samelt und die Visualisierung steuert.
@@ -58,20 +58,36 @@ Jeder Thread berechnet typischerweise genau ein Datenelement, beispielssweise de
 
 \textbf{Block (Thread Block:)}\\
 Ein Block ist eine Gruppe von GPU Threads, die gemeinsam ausgeführt werden.
-Threads innerhalb eines Blocks können synchronisiert werden und teilen sich einen gemeinsamen schnellen SPeicherbereich, den sogenannten Shared Memory.
+Threads innerhalb eines Blocks können synchronisiert werden und teilen sich einen gemeinsamen schnellen Speicherbereich, den sogenannten Shared Memory.
 Die Blockgröße wir beim Start des Kernels festgelegt.
 
 \textbf{Warps: }\\
 Ein Warp ist eine hardwareseitige Gruppierung von typischer weise 32 Threads innerhalb eines Blocks.
 Alle Threads eines Warps werden gleichzeitig auf derselben Recheneinheit ausgeführt.
-Verzweigungen innerhalb eines Warps können zu sogenannter Warp Divergenz fphren, was die Performance negativ beeinflusst.
+Verzweigungen innerhalb eines Warps können zu sogenannter Warp Divergenz führen, was die Performance negativ beeinflusst.
 
 \textbf{Occupancy: }\\
-Die Occupancy beschreibt das Verhältnis zwisschen der Anzahl aktiver Warps auf einer GPU REcheneinheit und der maximal möglichen Anzahl an Warps.
-Eine Hohe Occupancy kann ehlfen, Speicherlatenzen zu verstecken, garantiert jedoch nicht automatisch eine hohe Performance.
+Die Occupancy beschreibt das Verhältnis zwisschen der Anzahl aktiver Warps auf einer GPU Recheneinheit und der maximal möglichen Anzahl an Warps.
+Eine Hohe Occupancy kann helfen, Speicherlatenzen zu verstecken, garantiert jedoch nicht automatisch eine hohe Performance.
 Sie wird unter anderem durch die Blockgröße, den Registerverbrauch und den verwendeten Shared memory bestimmt.
 
-\textbf{NVCC}\\
+\textbf{NVCC:}\\
 NVCC ist der CUDA Compiler von Nvidia.
-Er ist dafür verantwortlich, CUda Quellcode zu übersetzen und dabei GPU Code und CPU Code getrennt zu kompilieren.
+Er ist dafür verantwortlich, Cuda Quellcode zu übersetzen und dabei GPU Code und CPU Code getrennt zu kompilieren.
 Der GPU spezifische Code wird daebi in eine für die Zielarchitektur optimierte Form übersetzt, während der restliche Code vom normalen C++ Compiler verarbeitet wird.
+
+\textbf{Return Value Optimization:}\\
+Return Value Optimization ist eine Compileroptimierung in C++, bei der das temporäre Objekt einer Rückgabe direkt am Zielort im Speicher konstruiert wird. Dadurch entfällt das Kopieren oder Verschieben des Rückgabewertes.\\
+Dies reduziert den Speicheraufwand und verbessert die Laufzeit, insbesondere bei großen Objekten oder häufigen Funktionsaufrufen.
+
+\textbf{Speicherleak (Memory leak):} \\
+Ein SPeicherleck tritt auf, wehnn ein Programm dynamisch reservierten Speicher nicht mehr freigibt, obwohl dieser nicht mehr benötigt wird.
+Dadurch bleibt der Speicher blockeirt und steht dem System oder dem Programm nciht mehr zur Verfügung.
+Bei länger laufenden Programmen kann dies zu erhöhtem Speicherverbrauch, Leistungseinbußen oder Abstürzen führen.
+
+\textbf{RAM (Random Access Memory): }\\
+RAM bezeichnet den flüchtigen Hauptspeicher eines Computers, in dem aktuell benötigte Daten und Programme während der Ausführung abgelegt werden.
+Der Zugriff erfolgt.
+
+\textbf{VRAM (Video Random Access Memory): } \\
+VRAM kann auch bezeichnet werden als RAM für die GPU. Dieses ist in der regel deutlich schneller als der normale CPU- Arbeitsspeicher (RAM).
